@@ -1,0 +1,14 @@
+#!/bin/bash
+# Score all frames with the 5-member committee. Submit from 04committee/ with:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3 committee_eval.pbs
+#PBS -N committee_eval
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+set -euo pipefail
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+cd "$PBS_O_WORKDIR"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+python committee_eval.py "$@"

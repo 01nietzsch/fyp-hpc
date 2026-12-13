@@ -1,0 +1,188 @@
+# Combined zero-field + finite-field response model with compressed and tensile static frames added.
+run: [train]
+seed: 0
+
+cutoff_radius: 5.0
+chemical_symbols: [Au, O, H, Ne]
+model_type_names: ${chemical_symbols}
+
+data:
+  _target_: nequip.data.datamodule.ASEDataModule
+  seed: 0
+  include_keys: [P_z, Q_target, V_DFT, Delta_P_z, P_ext, Q_delta_target, Gamma_z_field_pos_target, A_field_pos_target, Delta_V_DFT, Delta_rho_DFT, V_ext]
+  split_dataset:
+    file_path: ./train_combined_chg.xyz
+    train: 0.9
+    val: 0.1
+    test: 0.0
+  transforms:
+    - _target_: nequip.data.transforms.NeighborListTransform
+      r_max: ${cutoff_radius}
+    - _target_: nequip.data.transforms.ChemicalSpeciesToAtomTypeMapper
+      model_type_names: ${model_type_names}
+      chemical_species_to_atom_type_map: ${list_to_identity_dict:${chemical_symbols}}
+  train_dataloader:
+    _target_: torch.utils.data.DataLoader
+    batch_size: 1
+    num_workers: 0
+    shuffle: true
+  val_dataloader:
+    _target_: torch.utils.data.DataLoader
+    batch_size: 1
+    num_workers: 0
+    shuffle: false
+
+trainer:
+  _target_: lightning.Trainer
+  accelerator: auto
+  devices: auto
+  precision: 32
+  max_epochs: 100
+  accumulate_grad_batches: 4
+  gradient_clip_val: 0.5
+  log_every_n_steps: 1
+  enable_checkpointing: true
+  callbacks:
+    - _target_: lightning.pytorch.callbacks.ModelCheckpoint
+      monitor: val0_epoch/weighted_sum
+      mode: min
+      save_last: false
+      filename: best
+    - _target_: lightning.pytorch.callbacks.ModelCheckpoint
+      save_top_k: 1
+      save_last: true
+      filename: last
+
+training_module:
+  _target_: nequip.train.NequIPLightningModule
+  loss:
+    _target_: nequip.train.MetricsManager
+    metrics:
+      - field: P_z
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 1.0
+      - field: Q_target
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 10.0
+      - field: V_DFT
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 0.01
+      - field: Delta_P_z
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 1.0
+      - field: Delta_V_DFT
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 1.0
+      - field: Delta_rho_DFT
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 50.0
+      - field: Q_delta_target
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 0.1
+      - field: Gamma_z_field_pos_target
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 1.0
+      - field: A_field_pos_target
+        metric:
+          _target_: nequip.train.MeanSquaredError
+        coeff: 1.0
+  val_metrics:
+    _target_: nequip.train.MetricsManager
+    metrics:
+      - field: P_z
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+      - field: Q_target
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 0.1
+      - field: V_DFT
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 0.01
+      - field: Delta_P_z
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+      - field: Delta_V_DFT
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+      - field: Delta_rho_DFT
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+      - field: Q_delta_target
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 0.1
+      - field: Gamma_z_field_pos_target
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+      - field: A_field_pos_target
+        metric:
+          _target_: nequip.train.MeanAbsoluteError
+        coeff: 1.0
+  train_metrics: ${training_module.val_metrics}
+  test_metrics: ${training_module.val_metrics}
+  optimizer:
+    _target_: torch.optim.Adam
+    lr: 5.0e-4
+  lr_scheduler:
+    scheduler:
+      _target_: torch.optim.lr_scheduler.ReduceLROnPlateau
+      factor: 0.6
+      patience: 10
+      min_lr: 1.0e-4
+    monitor: val0_epoch/weighted_sum
+    interval: epoch
+    frequency: 1
+  model:
+    _target_: modules.combined_model.CombinedModel
+    type_names: ${model_type_names}
+    r_max: ${cutoff_radius}
+    num_layers: 2
+    l_max: 2
+    num_features: 32
+    num_bessels: 8
+    bessel_trainable: false
+    polynomial_cutoff_p: 6
+    radial_mlp_depth: 2
+    radial_mlp_width: 64
+    avg_num_neighbors: 39.0
+    v_nz: 540
+    v_dx_corr: 8
+    v_dipcorr_grid: 471
+    field_v_dx_corr: 8
+    field_v_dipcorr_grid: 471
+    v_sigma_init: [0.668, 0.441, 0.543, 0.384]
+    v_freeze_sigma: true
+    v_sigma_core_init: [0.4415, 0.2565, 0.2268, 0.2416]
+    v_z_valence: [11.0, 6.0, 1.0, 8.0]
+    v_grid_roll: 76
+    v_z_loss_window: null
+    v_dipcorr_exclude_width: 30
+    field_v_z_loss_window: null
+    field_v_dipcorr_exclude_width: 30
+    q_bias_init: [0.0, 0.80, -0.40, 0.0]
+    gamma_baseline_init: [0.0, 0.0, 0.0, 0.0]
+    alpha_baseline_init: [0.0, 0.01810387, -0.01100001, 0.0]
+    gamma_residual_scale: 1.0
+    alpha_residual_scale: 1.0
+    fix_zero_species: []
+    pretrained_chg_pot_ckpt: null
+
+global_options:
+  output_dir: ./results
+  default_dtype: float32
+  model_dtype: float32

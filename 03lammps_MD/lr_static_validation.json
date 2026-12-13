@@ -1,0 +1,6 @@
+{
+  "python_LR_energy_eV": 22.966598510742188,
+  "lammps_LR_energy_eV": 22.9665641785,
+  "energy_abs_error_eV": 3.433224218696296e-05,
+  "max_force_abs_error_eV_A": 2.4497509466064882e-05
+}

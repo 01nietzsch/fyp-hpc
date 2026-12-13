@@ -1,0 +1,35 @@
+# Track scripts, configs, notes and small results. Leave out large or regenerable files.
+
+# LAMMPS source/build: has its own Git repository (our edit is in docs/patches/)
+/lammps-au-water/
+
+# Datasets and structures
+/data/
+*.xyz
+*.npz
+
+# Models and checkpoints
+*.pt
+*.pth
+*.model
+*.ckpt
+checkpoints/
+
+# MD runs and raw training output
+/03lammps_MD/runs/
+*.out
+*.bin
+*.lammps
+*.log
+02MACE_training/**/results/
+
+# PBS job output (name.o123456)
+*.o[0-9]*
+*.e[0-9]*
+
+# Archives, caches, secrets, machine-specific settings
+*.zip
+__pycache__/
+*.pyc
+.env
+.claude/settings.local.json

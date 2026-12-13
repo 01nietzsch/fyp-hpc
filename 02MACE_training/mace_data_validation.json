@@ -1,0 +1,47 @@
+[
+  {
+    "file": "H_transfer_train.xyz",
+    "frames": 463,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "H_transfer_valid.xyz",
+    "frames": 54,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "baseline_more_epochs_train.xyz",
+    "frames": 428,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "baseline_more_epochs_valid.xyz",
+    "frames": 47,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "baseline_train.xyz",
+    "frames": 428,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "baseline_valid.xyz",
+    "frames": 47,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "plateau_train.xyz",
+    "frames": 515,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "plateau_valid.xyz",
+    "frames": 60,
+    "all_force_and_energy_labels_present": true
+  },
+  {
+    "file": "test.xyz",
+    "frames": 333,
+    "all_force_and_energy_labels_present": true
+  }
+]

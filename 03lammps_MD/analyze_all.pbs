@@ -1,0 +1,29 @@
+#!/bin/bash
+# Run analyze_trajectory.py on every start of one stage, all starts in parallel
+# (one CPU each). Submit from the handoff root:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3,STAGE=baseline -N analyze_baseline 03lammps_MD/analyze_all.pbs
+# Optional: LAST_STEP=<n> to stop each analysis at that step (pre-plateau window).
+# Output: 03lammps_MD/runs/$STAGE/start_XX/analysis/ (+ analyze.log per start)
+#PBS -N au_water_analyze
+#PBS -l select=1:ncpus=5:mem=16gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -uo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Set CONDA_BASE}"
+: "${STAGE:?Set STAGE}"
+PY="$CONDA_BASE/envs/au_water_mace/bin/python"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+extra=()
+[ -n "${LAST_STEP:-}" ] && extra=(--last-step "$LAST_STEP")
+pids=()
+for d in 03lammps_MD/runs/"$STAGE"/start_*/; do
+  [ -f "$d/dump.out" ] || continue
+  echo "Starting analysis of $d"
+  "$PY" 03lammps_MD/analyze_trajectory.py "$d/dump.out" "${extra[@]}" > "$d/analyze.log" 2>&1 &
+  pids+=($!)
+done
+status=0
+for p in "${pids[@]}"; do wait "$p" || status=1; done
+echo "All analyses finished (status $status)"
+exit $status

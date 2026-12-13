@@ -1,0 +1,31 @@
+#!/bin/bash
+# Resume an interrupted MACE training stage from its latest checkpoint.
+# Same resources, environment and config.yaml as 00setup_conda/training.pbs;
+# the only difference is MACE's --restart_latest flag (reloads model, optimizer
+# and LR-scheduler state from checkpoints/ and continues from the next epoch).
+# Added 11 Dec 2026 after node failure (Exit_status -4) killed jobs 151407/151408.
+#
+# Submit from the project root:
+#   qsub -m abe -N resume_<stage> -v CONDA_BASE=$HOME/miniforge3,STAGE=<stage> 02MACE_training/resume_stage.pbs
+#PBS -N au_water_AL_resume
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Set CONDA_BASE when submitting the job}"
+: "${STAGE:?Set STAGE when submitting the job}"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+
+cd 02MACE_training/"$STAGE"
+test -f config.yaml || { echo "No config.yaml in $STAGE"; exit 1; }
+ls checkpoints/*.pt >/dev/null 2>&1 || { echo "No checkpoint to resume in $STAGE/checkpoints"; exit 1; }
+test -e models/"$STAGE".model && { echo "$STAGE already finished (models/$STAGE.model exists). Nothing done."; exit 1; }
+
+# Keep the first part's log untouched; the resumed part appends to train.log.
+test -e train_part1.log || cp train.log train_part1.log
+echo "===== RESUME $(date) on $(hostname), job ${PBS_JOBID:-?} =====" >> train.log
+python -m mace.cli.run_train --config config.yaml --device cpu --restart_latest 2>&1 | tee -a train.log

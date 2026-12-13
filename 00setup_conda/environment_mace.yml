@@ -1,0 +1,16 @@
+name: au_water_mace
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - cmake
+  - ninja
+  - pip:
+      - torch==2.13.0
+      - mace-torch==0.3.16
+      - e3nn==0.4.4
+      - ase==3.29.0
+      - numpy==2.5.1
+      - PyYAML

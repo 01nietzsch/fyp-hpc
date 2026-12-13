@@ -1,0 +1,12 @@
+#!/bin/bash
+#PBS -N au_water_AL_train
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Set CONDA_BASE when submitting the job}"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 DEVICE=cpu
+bash 02MACE_training/train_stage.sh "${STAGE:-baseline}"

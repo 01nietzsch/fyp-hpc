@@ -1,0 +1,21 @@
+#!/bin/bash
+#PBS -N build_lammps
+#PBS -l select=1:ncpus=8:mem=32gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -eo pipefail
+cd "$PBS_O_WORKDIR"
+echo "Node: $(hostname)"; cat /etc/redhat-release
+module load tools/prod
+module load GCC/13.3.0
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export CC=gcc CXX=g++
+g++ --version | head -1
+cmake --version | head -1
+export LAMMPS_SOURCE="$PWD/lammps-au-water"
+export BUILD_JOBS=8
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
+# CPU torch wheel references MKL headers we do not have; point CMake at a real dir (30 Nov)
+export EXTRA_CMAKE_ARGS="-D MKL_INCLUDE_DIR=$CONDA_PREFIX/include"
+bash 03lammps_MD/build_lammps.sh

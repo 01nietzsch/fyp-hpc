@@ -1,0 +1,33 @@
+# Template: substitutions are made by prepare_md.py, not by the shell.
+units metal
+atom_style atomic
+atom_modify map array sort 0 0.0
+newton on
+boundary p p p
+read_data structure.lmp
+mass 1 196.967
+mass 2 15.999
+mass 3 1.008
+mass 4 20.180
+pair_style mace no_domain_decomposition
+pair_coeff * * residual.model-lammps.pt Au O H Ne
+fix elec all nequip/electrostatic response.nequip.pth Au O H Ne alpha 0.35 efield 0.0 0.0 0.0 field_force no
+fix_modify elec energy yes
+include frozen.inc
+timestep 0.0005
+velocity mobile create 400.0 @VELOCITY_SEED@ dist gaussian
+velocity frozen set 0.0 0.0 0.0
+fix freeze frozen setforce 0.0 0.0 0.0
+compute fmobile_z mobile reduce sum fz
+variable nmobile equal count(mobile)
+variable fz_drift_corr equal -c_fmobile_z/v_nmobile
+fix z_force_drift mobile addforce 0.0 0.0 v_fz_drift_corr
+fix nvt mobile nvt temp 400.0 400.0 0.05
+compute mobile_temp mobile temp
+thermo 100
+thermo_style custom step temp pe ke etotal f_elec c_fmobile_z v_fz_drift_corr
+thermo_modify temp mobile_temp format float %20.10g flush yes
+dump traj all custom 20 dump.out id type x y z vx vy vz fx fy fz
+dump_modify traj sort id
+restart 10000 restart.*.bin
+run @N_STEPS@

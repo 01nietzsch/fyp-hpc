@@ -1,0 +1,36 @@
+# Au/water active-learning project (Vladimir's MEng FYP) – CX3
+
+## Who and what
+- User: Vladimir Jurien de la Gravière, MEng student, CX3 username `vj923`. **New to HPC, Linux and ML tooling.** Explain each command in plain language before running it, and teach as you go.
+- Thesis: *Information-Guided Dataset Construction for Reliable MLIPs*, estimating the value of candidate configurations before DFT. This folder is the **conventional active-learning baseline** (Au/water, MACE) that the thesis method will be compared against.
+- Package from Jing Yang (group member). Full history and results: `docs/FYP_setup_log.md`. Read it when you need detail.
+- Package instructions: `README.md`, `00setup_conda/README.md`, `01charge_response_model/README.md`, `02MACE_training/README.md`, `03lammps_MD/README.md`, `HISTORICAL_CONTEXT.md`, `VALIDATION.md`.
+
+## Hard rules
+- **Login nodes are shared.** Only light work runs here: reading, editing, installs, quick checks, `evaluate.py`. Training, LAMMPS builds and MD **must** go through PBS (`qsub`). Never start long or heavy processes directly.
+- Never install into conda `base`. Never mix NequIP into `au_water_mace` or MACE into `au_water_response`.
+- Do not change pinned package versions or model/physics settings without telling the user to agree it with Jing.
+- Training stages refuse to overwrite outputs. Never delete `02MACE_training/<stage>/` or `03lammps_MD/runs/` without the user's explicit OK.
+- Do not run `assemble_from_project.py` or `bundle_optional_frames.py` (maintainer-only).
+- LAMMPS: **one MPI process only** (threads allowed). No Kokkos/GPU flags. Run the parity check (`validate_static.py`) before any production MD.
+- Ask before deleting anything, before submitting jobs, and before changing environments.
+- After meaningful progress, append a dated entry to `docs/FYP_setup_log.md`.
+- Local Git repo (since 13 Dec, branch `main`, no remote): scripts, configs, notes and small results only. Do not add a remote or push without the user's OK; never `git add -f` ignored files; no `git clean` / `git reset --hard`.
+
+## Environment
+- Conda: `~/miniforge3` (conda-forge only). If `conda` isn't found: `source ~/miniforge3/etc/profile.d/conda.sh`.
+- `au_water_response`: Python 3.12, torch 2.10.0 (cu128), e3nn 0.6.0, NequIP 0.17.1.
+- `au_water_mace`: Python 3.12, **torch 2.13.0+cpu** (swapped from the CUDA 13 build on 27 Nov; CX3 has CUDA ≤ 12.9.1), e3nn 0.4.4, mace-torch 0.3.16, CMake 4.
+- Session variables, needed by some scripts and lost at logout:
+  `RESPONSE_PYTHON=~/miniforge3/envs/au_water_response/bin/python`, `MACE_PYTHON=~/miniforge3/envs/au_water_mace/bin/python`.
+- Compiler for LAMMPS: `module load tools/prod; module load GCC/13.3.0` (the system GCC 8.5 is too old). Needed at **runtime** too.
+- Jobs: PBS Pro, queue chosen automatically. Templates are `00setup_conda/training.pbs` and `md.pbs`. Submit with `qsub -m abe ...` for email notifications.
+
+## Status (update as things change)
+- [x] Conda configured; both envs built; `verify_bundle.py` PASS; residual cache check OK; response export parity OK; MACE data valid.
+- [x] **baseline** trained (job 3058291, CPU, 100 epochs, ~6 h). Test MAE: E 0.96 meV/atom, F 36.2 meV/Å, Fz 49.7. H_transfer pool: E 2.25 / F 53.2. Plateau pool: E 2.70 / F 53.9. Still improving at epoch 99.
+- [x] **LAMMPS build** done 30 Nov (job 61914): `lammps-au-water/build-au-water/lmp` lists `mace` and `nequip/electrostatic`. Fixes needed: `CMAKE_POLICY_VERSION_MINIMUM=3.5`, CPU torch swap, `MKL_INCLUDE_DIR` via `EXTRA_CMAKE_ARGS` in `build_lammps.pbs`, and an `#ifdef MPI_STUBS` patch in `src/ML-MACE/pair_mace.cpp` (backups `*.orig`).
+- [x] **Committee** (decided 1 Dec, before MD): seeds 1–4 trained ✅ (jobs 68987–68990, `02MACE_training/committee/`); eval ✅ (job 143398; see log 9 Dec: ρ 0.89 on H_transfer, 0.35 on plateau).
+- [ ] `prepare_md.py baseline --steps 100` ✅ → parity ✅ (job 143242) → smoke test ✅ (job 143397, archived `runs/baseline_smoke100`, 1.66 steps/s ≈ 33.5 h/start) → production prepared + parity ✅ (143426) → 5 × 100 ps MD (jobs 143484–143488) ✅ ran, but **all 5 crashed with "Lost atoms"** (model hole) at ≈57/78/26/57/12 ps (see log 10 Dec) → `analyze_trajectory.py` job 151400: per-frame CSVs OK, but script crashed on the final lost-atom frame (no summary.json; start_04 summary is stale) → rerun with per-start `--last-step` → inspect results, choose pre-collapse cutoffs, pick AL candidates.
+- [ ] Train H_transfer ✅ (job 157020, test E 1.0 / F 31.2; evaluated) → MD; train plateau → MD; `baseline_more_epochs` control ✅ trained (job 157021, test E 0.7 / F 30.5) → run `evaluate.py` on it. Resume script: `02MACE_training/resume_stage.pbs`.
+- [ ] Tell Jing: the CPU torch swap, the CMake fix, the MKL and `pair_mace.cpp` build edits, the `forces_key` warning, the committee seeds, and whether CPU-only training is intended.

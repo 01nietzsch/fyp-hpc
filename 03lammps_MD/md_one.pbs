@@ -1,0 +1,21 @@
+#!/bin/bash
+# Run ONE MD start (single MPI process, threaded). Submit from the handoff root:
+#   qsub -m abe -l walltime=01:00:00 -v CONDA_BASE=$HOME/miniforge3,STAGE=baseline,INDEX=00 \
+#        -N md_baseline_00 03lammps_MD/md_one.pbs
+#PBS -N au_water_md
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Set CONDA_BASE}"
+: "${STAGE:?Set STAGE}"
+: "${INDEX:?Set INDEX (00..04)}"
+module load tools/prod
+module load GCC/13.3.0            # LAMMPS was built with GCC 13.3; needed at runtime
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export LMP="$PWD/lammps-au-water/build-au-water/lmp"
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+# No mpirun: the custom electrostatic fix supports one process only.
+bash 03lammps_MD/run_one.sh "$STAGE" "$INDEX"

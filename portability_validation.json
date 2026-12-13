@@ -1,0 +1,5 @@
+{
+  "relocated_data_and_syntax_checks": "passed",
+  "five_start_MD_layout": "passed",
+  "caveat": "MACE export mocked for layout test; actual student model requires deploy and static parity after training."
+}

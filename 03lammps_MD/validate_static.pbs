@@ -1,0 +1,25 @@
+#!/bin/bash
+# Static Python-vs-LAMMPS parity check for one prepared stage (single frame, no MD).
+# Submit from the handoff root:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3,STAGE=baseline 03lammps_MD/validate_static.pbs
+#PBS -N au_water_parity
+#PBS -l select=1:ncpus=1:mem=8gb
+#PBS -l walltime=00:30:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Set CONDA_BASE}"
+STAGE="${STAGE:-baseline}"
+module load tools/prod
+module load GCC/13.3.0            # LAMMPS was built with GCC 13.3; needed at runtime
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+ROOT="$PWD"
+python 03lammps_MD/validate_static.py \
+  --response-python "$CONDA_BASE/envs/au_water_response/bin/python" \
+  --mace-python "$CONDA_BASE/envs/au_water_mace/bin/python" \
+  --checkpoint "$ROOT/01charge_response_model/checkpoints/response_best.ckpt" \
+  --model "$ROOT/02MACE_training/$STAGE/models/$STAGE.model" \
+  --assets "$ROOT/03lammps_MD/runs/$STAGE/start_00" \
+  --lmp "$ROOT/lammps-au-water/build-au-water/lmp" \
+  --output "$ROOT/03lammps_MD/runs/$STAGE/static_validation.json"

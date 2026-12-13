@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\meVA}{meV\,\AA$^{-1}$}
+
+% All numbers in tables/macros come from make_report_data.py (re-run it to regenerate).
+\input{numbers.tex}
+
+\title{Query-by-committee uncertainty for the Au/water MACE baseline:\\
+how well does committee disagreement find the badly predicted structures?}
+\author{Vladimir Jurien de la Gravi\`ere}
+\date{11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+A five-member committee of residual MACE models, differing only in the random seed,
+was trained on the original Au/water AIMD data. It was evaluated on 908 DFT-labelled
+structures: the training pool, the held-out test set, and two candidate pools that the
+baseline never saw (42 constrained H-transfer structures and 58 ``plateau''
+structures taken from failing MD runs). Committee disagreement is an excellent indicator of error
+for H-transfer structures (Spearman $\rho = 0.89$, ROC AUC $=\AucStdH$ against the test set),
+and a ranking by disagreement selects almost the same frames as an oracle ranking by
+true error. For plateau structures it largely fails. About half of them (\Badplateaupool\,\%)
+have errors that are large by the test-set standard, yet only \Flagplateaupool\,\% are flagged,
+and none appears in the top \the\numexpr\FirstPlateauRank-1\relax{} candidates. The committee is
+\emph{confidently wrong} on plateau structures. A likely reason is that all members share the
+same fixed long-range response model and the same training data, so seed variation cannot
+expose a systematic error. Within this conventional active-learning baseline, query by committee
+would therefore recover the H-transfer data but not the plateau data, which historically was also
+needed for stable MD.
+\end{abstract}
+
+\section{Setup}
+
+\paragraph{Model.} Total energy and forces are a fixed charge-response (long-range, LR) term
+plus a short-range residual MACE model
+($r_{\max}=5$\,\AA, 2 interactions, 32 channels, $\ell_{\max}=2$, correlation order 3, float32, CPU).
+Only the residual MACE part is learned in this stage; the LR term is identical for every member.
+
+\paragraph{Committee.} $M=5$ members: the baseline (seed 0) and four retrained copies with seeds
+1--4, all on the same 428 training and 47 validation frames, with the same settings and 100 epochs.
+Members differ only in weight initialisation and data shuffling.
+
+\paragraph{Evaluation sets.}
+\begin{itemize}\itemsep0pt
+\item \textbf{Train pool} (475 frames): the baseline's own training and validation frames.
+\item \textbf{Test} (333 frames): held-out frames from the original AIMD.
+\item \textbf{H-transfer pool} (42): six O--O environments, each with one H moved to seven
+  positions along $\xi=d(\mathrm{O_2H})-d(\mathrm{O_1H})$.
+\item \textbf{Plateau pool} (58): DFT-labelled frames picked from two historical MD runs that
+  failed (the climb into a persistent high-dipole interfacial state, and the plateau itself).
+\end{itemize}
+All structures have 260 atoms. The two candidate pools are exactly the data that the
+conventional active-learning sequence adds next (baseline $\to$ H-transfer $\to$ plateau).
+
+\paragraph{Metrics.} For frame $n$ and atom $i$, let $\mathbf F^{(m)}_i$ be member $m$'s total force.
+The committee prediction is the mean $\bar{\mathbf F}_i$, and the per-atom uncertainty is
+\[
+  \sigma_i = \Big(\textstyle\sum_{\alpha=x,y,z}\operatorname{Var}_m\big[F^{(m)}_{i\alpha}\big]\Big)^{1/2}
+  \quad(\text{unbiased variance over }M=5),
+  \qquad
+  \varepsilon_i = \big\|\bar{\mathbf F}_i-\mathbf F^{\mathrm{DFT}}_i\big\|.
+\]
+Frame scores are the max-atom uncertainty $\sigma_{\max}=\max_i\sigma_i$ (the usual
+selection score) and the mean $\bar\sigma$. They are compared with the max-atom error
+$\varepsilon_{\max}$ and the force MAE. The energy uncertainty is the member standard deviation
+of the total energy per atom.
+
+\section{Results}
+
+\subsection{Accuracy: the committee mean is better than any member}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Force and energy MAE. Member values are the mean $\pm$ s.d.\ over the 5 seeds.
+``Gain'' is the force-MAE reduction of the committee mean relative to the average member.}
+\label{tab:acc}
+\begin{tabular}{lrcccrr}
+\toprule
+& & \multicolumn{3}{c}{Force MAE (\meVA)} & \multicolumn{2}{c}{Energy MAE (meV/atom)}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Set & Frames & Members & Committee & Gain & Members & Committee\\
+\midrule
+\TabAccuracy
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/member_mae.pdf}
+\caption{Force MAE of each member (grey) and of the committee mean (red).}
+\label{fig:mae}
+\end{figure}
+
+Averaging the members lowers the force MAE by 4--9\,\% (Table~\ref{tab:acc}, Fig.~\ref{fig:mae}).
+The candidate pools have clearly higher errors than the test set (H-transfer $\approx$ 45,
+plateau $\approx$ 52 vs 34\,\meVA), so both are under-represented regions. Note that the members
+spread much more on H-transfer (s.d.\ 3.4\,\meVA) than on plateau (0.3\,\meVA): the members
+\emph{disagree} about H-transfer but make the \emph{same} error on plateau.
+This is the main finding in brief.
+
+\subsection{Does uncertainty rank the errors?}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Spearman rank correlation between committee uncertainty and committee-mean error,
+within each set. Brackets: 95\,\% bootstrap interval (2000 resamples).}
+\label{tab:rho}
+\begin{tabular}{lrccc}
+\toprule
+Set & Frames & $\sigma_{\max}$ vs $\varepsilon_{\max}$ & $\bar\sigma$ vs force MAE & $\sigma_E$ vs $|\Delta E|$\\
+\midrule
+\TabSpearman
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\linewidth]{figs/scatter_frame.pdf}
+\caption{Max-atom uncertainty vs max-atom error, one point per frame. Dotted lines: 95th
+percentiles of the test set (\ThrStd\ and \ThrErr\,\meVA), used as thresholds in
+Table~\ref{tab:detect}. Dashed line: error = std.}
+\label{fig:scatter}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{H-transfer:} strong ranking, $\rho=0.89$ [0.77, 0.95]. These frames also lie
+  far to the right in Fig.~\ref{fig:scatter} ($\sigma_{\max}$ up to 3\,000\,\meVA).
+\item \textbf{Plateau:} weak ranking with the max-atom score, $\rho=0.35$ [0.10, 0.55], and
+  moderate with the frame mean ($0.62$). More importantly, the plateau points sit in the
+  same uncertainty range as the test set but at higher error. They lie \emph{above} the
+  cloud in Fig.~\ref{fig:scatter}, not to the right of it.
+\item \textbf{In-distribution (train/test):} weak ($\rho\approx0.3$). Errors there are mostly
+  small, and with only five members the std estimate itself is noisy.
+\item \textbf{Energy std} is useless or even anti-correlated with energy error on in-distribution
+  data ($\rho\approx-0.25$). Force-based scores should be used.
+\end{itemize}
+
+\subsection{Does uncertainty detect the bad structures?}
+
+For active learning, the ranking within a pool matters less than whether the uncertainty
+\emph{separates} new, badly predicted structures from ordinary ones.
+Fig.~\ref{fig:ecdf} compares the distributions directly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ecdf.pdf}
+\caption{Cumulative distributions of max-atom uncertainty (left) and max-atom error (right).
+The plateau curve (orange) almost coincides with the test curve for uncertainty, but is
+clearly shifted to larger values for the true error.}
+\label{fig:ecdf}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Threshold test. A frame is \emph{flagged} if $\sigma_{\max}>\ThrStd$\,\meVA\ and
+\emph{bad} if $\varepsilon_{\max}>\ThrErr$\,\meVA\ (95th percentiles of the test set, so by
+construction 5\,\% of test frames are each). Precision = bad among flagged; recall = flagged among bad.}
+\label{tab:detect}
+\begin{tabular}{lccccc}
+\toprule
+Set & Flagged & Bad & Bad \& flagged & Precision & Recall\\
+\midrule
+\TabDetect
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{ROC AUC for telling candidate frames apart from test frames
+(0.5 = no better than chance, 1 = perfect). The error columns show how different the pools
+actually are. The uncertainty columns show how much of that difference the committee sees.}
+\label{tab:auc}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Uncertainty} & \multicolumn{2}{c}{True error (reference)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Pool vs test & $\sigma_{\max}$ & $\bar\sigma$ & $\varepsilon_{\max}$ & force MAE\\
+\midrule
+\TabAUC
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tables~\ref{tab:detect} and~\ref{tab:auc} give the clearest result of this analysis:
+\begin{itemize}
+\item For H-transfer, every bad frame is flagged (30/30, recall 100\,\%), with 91\,\% precision.
+  The uncertainty separates the pool even better than the true error does
+  (AUC \AucStdH\ vs \AucErrH).
+\item For plateau, \Badplateaupool\,\% of frames are bad, but only \Flagplateaupool\,\% are
+  flagged (recall 1/30). The true error separates plateau from test (AUC \AucErrP--\AucMAEP),
+  but $\sigma_{\max}$ barely does (\AucStdP). The frame-mean $\bar\sigma$ is somewhat better
+  (\AucStdMeanP), which suggests the plateau error is spread over many atoms rather than one
+  ``hot'' atom.
+\end{itemize}
+
+\subsection{What would active learning actually pick?}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Top-$k$ selection from the \NCand\ candidates (both pools), ranked by $\sigma_{\max}$.
+``Oracle'' ranks by the true $\varepsilon_{\max}$ (unavailable in practice). Overlap = frames that
+both rankings select. Mean $\varepsilon_{\max}$ over all candidates: \CandMeanErr\,\meVA.}
+\label{tab:topk}
+\begin{tabular}{rccccc}
+\toprule
+$k$ & H-transfer & Plateau & Mean $\varepsilon_{\max}$ (committee) & Mean $\varepsilon_{\max}$ (oracle) & Overlap\\
+\midrule
+\TabTopK
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\linewidth]{figs/selection.pdf}
+\caption{Cumulative number of frames of each pool selected as $k$ grows. Solid: committee
+ranking; dashed: oracle ranking by true max-atom error.}
+\label{fig:sel}
+\end{figure}
+
+Measured by max-atom error, the committee ranking is almost as good as the oracle
+(Table~\ref{tab:topk}, 80--87\,\% overlap). Both rankings put H-transfer first, because the
+H-transfer max-atom errors (thousands of \meVA) dwarf the plateau errors. The first plateau frame
+appears at rank \FirstPlateauRank: a committee-driven loop with a budget of 30 frames or fewer
+would add \emph{no} plateau data. This is not entirely the committee's fault. Even the
+max-atom oracle ranks plateau late, so the choice of error \emph{metric} also determines what gets selected.
+The plateau failure mode is collective (orientation and dipole of interfacial water), and a
+max-over-atoms score is a poor match for it.
+
+\subsection{Where does the uncertainty sit, and is it calibrated?}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Per-species mean error / mean uncertainty (\meVA), share of frames whose most uncertain
+atom is H, and share of frames whose most uncertain atom is also the atom with the largest error.}
+\label{tab:species}
+\begin{tabular}{lccccc}
+\toprule
+Set & Au & O & H & Worst-$\sigma$ atom is H & Same atom\\
+\midrule
+\TabSpecies
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/calibration_atom.pdf}
+\caption{Atom-level calibration: per-atom uncertainty is binned, and the RMS error in each bin
+is plotted. Perfectly calibrated uncertainties would lie on the dashed line.}
+\label{fig:calib}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Calibration ratio $\varepsilon_i/\sigma_i$ over all atoms.}
+\label{tab:calib}
+\begin{tabular}{lcc}
+\toprule
+Set & Median $\varepsilon_i/\sigma_i$ & Atoms with $\varepsilon_i>3\sigma_i$\\
+\midrule
+\TabCalib
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item In H-transfer frames the most uncertain atom is usually the moved H (74\,\%), and in
+  57\,\% of frames it is exactly the atom with the largest error. The committee localises the problem.
+\item Errors are typically about $2\times$ the committee std everywhere (Table~\ref{tab:calib},
+  Fig.~\ref{fig:calib}). This is the well-known overconfidence of small seed-only ensembles, and
+  it could be fixed by a single scale factor. On plateau frames the ratio rises to
+  \Zmedplateaupool, and 42\,\% of atoms exceed $3\sigma$. That extra overconfidence is specific to plateau.
+\end{itemize}
+
+\section{Discussion}
+
+\paragraph{Why H-transfer works.} Moving a proton between two oxygens produces local
+environments that are absent from the AIMD training data. Each seed extrapolates differently
+there, so the members disagree strongly and exactly at the moved atom. This is the textbook
+regime for query by committee: \emph{local, out-of-distribution} geometry.
+
+\paragraph{Why plateau fails.} Plateau frames come from configurations where the MD had already drifted
+into a persistent high-dipole interfacial state. Three reasons, compatible with each other, explain
+why the committee does not see them:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Shared LR model.} Every member uses the same frozen charge-response model. If part of
+  the plateau error comes from the long-range/response branch, it is identical in every member,
+  so it contributes zero variance.
+\item \textbf{Low diversity.} The members differ only in seed. They share the data, architecture and
+  hyper-parameters, so their errors are strongly correlated. Their identical member MAE on plateau
+  (s.d.\ 0.3\,\meVA) confirms they make the \emph{same} mistake.
+\item \textbf{Collective, not local, error.} Each local environment in a plateau frame may look
+  ordinary even though the collective arrangement (orientation and dipole) is wrong. A
+  max-over-atoms score is built to catch a single unusual atom.
+\end{enumerate}
+
+\paragraph{Consequences for the thesis.} This conventional baseline loop would find the
+H-transfer data on its own, but would \emph{miss the plateau data}, which historically was
+added to stabilise MD. That gives a concrete, measurable target for an information-guided
+method: score candidate configurations in a way that sees systematic or collective model error
+(for example via the response branch, global descriptors, or the expected effect on the model),
+not only seed disagreement. Useful comparison numbers: plateau recall at the test-95\,\% threshold
+(\Flagplateaupool\,\%), AUC plateau vs test (\AucStdP), and the rank of the first plateau frame
+(\FirstPlateauRank\ of \NCand).
+
+\section{Limitations}
+\begin{itemize}\itemsep0pt
+\item Small candidate pools (42 and 58 frames), so the confidence intervals are wide
+  (Table~\ref{tab:rho}). The H-transfer frames are also highly structured (6 environments $\times$ 7 positions),
+  so they are not independent samples.
+\item Only five members, so each frame's std is a noisy estimate. The thresholds (95th percentile of test)
+  are a convention, not tuned.
+\item Uncertainty in the response (LR) branch is not assessed at all (see Discussion).
+\item Plateau frames came from MD with \emph{historical} models that already included H-transfer
+  data. They are relevant failure configurations, but not necessarily the ones this baseline's own MD
+  reaches. Scoring the pre-collapse frames of the new baseline MD runs (which all crashed between 12 and
+  78\,ps) is the natural next test.
+\item Members were trained for 100 epochs, and the baseline was still improving at epoch 99.
+\end{itemize}
+
+\appendix
+\section{Top-20 candidates by committee uncertainty}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{rlrrrrc}
+\toprule
+Rank & Pool & Frame & $\sigma_{\max}$ & $\varepsilon_{\max}$ & Force MAE & Worst-$\sigma$ species\\
+& & & (\meVA) & (\meVA) & (\meVA) & \\
+\midrule
+\TabTopTwenty
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility}\sloppy
+Committee scoring: \texttt{04committee/committee\_eval.py} (PBS job 143398), outputs in
+\texttt{04committee/results/}. This report: \texttt{04committee/report/make\_report\_data.py}
+(writes \texttt{numbers.tex} and \texttt{figs/}), then \texttt{pdflatex committee\_report.tex}.
+Members: \texttt{02MACE\_training/baseline} (seed 0) and \texttt{02MACE\_training/committee/baseline\_s1--s4}.
+
+\end{document}

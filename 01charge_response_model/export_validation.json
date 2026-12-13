@@ -1,0 +1,38 @@
+[
+  {
+    "category": "original_AIMD/train_pool",
+    "frame": 0,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 5.960464477539063e-08
+  },
+  {
+    "category": "original_AIMD/train_pool",
+    "frame": -1,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 1.1920928955078125e-07
+  },
+  {
+    "category": "H_transfer/pool",
+    "frame": 0,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 5.960464477539063e-08
+  },
+  {
+    "category": "H_transfer/pool",
+    "frame": -1,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 1.1920928955078125e-07
+  },
+  {
+    "category": "active_learning/pool",
+    "frame": 0,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 5.960464477539063e-08
+  },
+  {
+    "category": "active_learning/pool",
+    "frame": -1,
+    "energy_abs_error_eV": 0.0,
+    "max_force_error_eV_A": 2.384185791015625e-07
+  }
+]

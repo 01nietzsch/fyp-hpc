@@ -1,0 +1,20 @@
+diff --git a/src/ML-MACE/pair_mace.cpp b/src/ML-MACE/pair_mace.cpp
+index 146262faff..ab53ce55e5 100644
+--- a/src/ML-MACE/pair_mace.cpp
++++ b/src/ML-MACE/pair_mace.cpp
+@@ -297,10 +297,15 @@ void PairMACE::coeff(int narg, char **arg)
+     device = c10::Device(torch::kCPU);
+   } else {
+     std::cout << "CUDA found, setting device type to torch::kCUDA." << std::endl;
++#ifdef MPI_STUBS
++    // Serial (STUBS) build: no MPI_Comm_split_type; single process uses GPU 0. (patched 30 Nov)
++    int localrank = 0;
++#else
+     MPI_Comm local;
+     MPI_Comm_split_type(world, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &local);
+     int localrank;
+     MPI_Comm_rank(local, &localrank);
++#endif
+     device = c10::Device(torch::kCUDA,localrank);
+   }
+ 

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Train one committee member (baseline settings, different seed).
+# Submit from 02MACE_training/committee/ with:
+#   qsub -m abe -v SEED=1,CONDA_BASE=$HOME/miniforge3 -N committee_s1 train_member.pbs
+#PBS -N committee_member
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -euo pipefail
+: "${SEED:?Pass SEED=1..4 with qsub -v}"
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+cd "$PBS_O_WORKDIR/baseline_s$SEED"
+test -f config.yaml
+if [[ -e train.log || -d models || -d checkpoints ]]; then
+  echo "Existing run in baseline_s$SEED; nothing overwritten." >&2; exit 1
+fi
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+python -m mace.cli.run_train --config config.yaml --device cpu 2>&1 | tee train.log
+test -s "models/baseline_s$SEED.model"

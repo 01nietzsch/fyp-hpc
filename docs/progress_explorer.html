@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Au/water project progress</title>
+<meta name="claude:search" content="An interactive progress explainer for a gold/water machine-learning potential project. Click through the active-learning loop, a dated timeline, model error charts, committee uncertainty results and molecular dynamics crash times. Includes a searchable glossary and a revision quiz. Resembles a lab notebook summary or study guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a student's own lab notebook, made clear
+   IDEA the active-learning loop as a route map around a gold slab under water
+   PICTURE the loop with four stations, "you are here" pulsing on station 3
+   COLOUR white, deep ink, water blue leads, gold for Au, red only for crashes
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT laptop: title and figures across the top, loop left, station detail right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a131d);--ink:light-dark(#0d1b2a,#e6edf5);--mute:light-dark(#53606e,#9aa8b7);--line:light-dark(#dde3ea,#22313f);--panel:light-dark(#f2f6fa,#111e2b);--water:light-dark(#1b6fb3,#5aa9e6);--waterlt:light-dark(#d6e8f6,#16334d);--gold:light-dark(#c8961e,#e3b44a);--goldlt:light-dark(#f6e8c4,#3b2f12);--red:light-dark(#c1121f,#ff5c66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px;text-wrap:balance}
+h3{font-size:19px}
+p{margin:.4em 0;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.top{background:var(--water);color:#fff}
+.top p{color:#e4f0fa}
+.lede{font-size:17px;margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:2px;margin-top:24px;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.25)}
+.figs div{background:var(--water);padding:12px 14px}
+.figs b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:14px;color:#e4f0fa}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--panel)}
+.loop{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:stretch;margin-top:16px}
+.fig{position:relative;min-height:440px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible rect{stroke-width:4}
+.pulse{animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.35)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.35}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px}
+.alt .card{background:var(--bg)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;margin-bottom:8px}
+.t-done{background:var(--waterlt);color:var(--water)}
+.t-now{background:var(--goldlt);color:light-dark(#7a5a08,#f1cf7a)}
+.t-next{background:var(--panel);color:var(--mute);border:1px solid var(--line)}
+ul.items{padding-left:1.1em;margin:.5em 0}
+ul.items li{margin:.3em 0}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.tl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 20px;margin-top:16px}
+.tl .d{font:700 17px "Space Grotesk",sans-serif;white-space:nowrap;padding:14px 0;color:var(--water);text-align:right}
+.tl details{border-left:3px solid var(--water);padding:12px 0 12px 18px}
+.tl details.bad{border-color:var(--red)}
+.tl summary{cursor:pointer;font-weight:600;list-style:none;min-height:28px}
+.tl summary::after{content:" +";color:var(--mute)}
+.tl details[open] summary::after{content:" −"}
+.tl details p,.tl details ul{color:var(--ink);font-size:15px}
+.builds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0}
+.builds div{border-radius:8px;padding:10px;font-size:14px;background:var(--bg);border:1px solid var(--line)}
+.builds b{display:block;font-family:"Space Grotesk",sans-serif}
+.builds .x b{color:var(--red)}
+.builds .ok{background:var(--waterlt);border-color:var(--water)}
+.builds .ok b{color:var(--water)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0 14px}
+.seg button{font:inherit;font-size:15px;border:0;background:var(--bg);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--water);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center}
+.bars .lab{font-size:15px}
+.bars .lab small{display:block;color:var(--mute);font-size:13px}
+.track{height:26px;position:relative}
+.bar{position:absolute;left:0;height:12px;border-radius:3px;transition:width .4s}
+.bar.a{top:0;background:var(--water)}
+.bar.b{top:14px;background:var(--gold)}
+.bar.solo{top:7px}
+.val{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.note{font-size:15px;color:var(--mute);margin-top:12px}
+.runs{margin-top:14px}
+.run{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5em;gap:12px;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;padding:8px 0;cursor:pointer;text-align:left;min-height:44px;border-bottom:1px solid var(--line)}
+.run:focus-visible{outline:3px solid var(--gold)}
+.run[aria-pressed=true]{background:var(--panel)}
+.rt{position:relative;height:18px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%);border-radius:3px}
+.rf{position:absolute;inset:0 auto 0 0;background:var(--water);border-radius:3px}
+.rx{position:absolute;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);color:var(--red);font:700 18px/18px sans-serif;text-align:center}
+.axis{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5em;gap:12px;font-size:13px;color:var(--mute)}
+.axis div{display:flex;justify-content:space-between}
+.anat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.anat div{border-top:4px solid var(--water);padding-top:8px;font-size:15px}
+.anat div:nth-child(2){border-color:var(--gold)}
+.anat div:nth-child(n+3){border-color:var(--red)}
+.anat b{display:block;font-family:"Space Grotesk",sans-serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute)}
+input[type=search]{font:inherit;font-size:16px;width:100%;max-width:420px;padding:10px 14px;border:1px solid var(--mute);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible{outline:3px solid var(--gold)}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:10px;margin-top:14px}
+.gl div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.gl b{display:block;font-family:"Space Grotesk",sans-serif;font-size:16px}
+.quiz details{border-bottom:1px solid var(--line);padding:12px 0}
+.quiz summary{cursor:pointer;font-weight:600;min-height:28px;list-style:none}
+.quiz summary::after{content:"Show answer";display:inline-block;margin-left:10px;font-size:13px;font-weight:600;color:var(--water);border:1px solid var(--water);border-radius:99px;padding:1px 10px}
+.quiz details[open] summary::after{content:"Hide answer"}
+.quiz .ans{background:var(--waterlt);color:var(--ink);border-radius:8px;padding:10px 16px;margin-top:8px;font-size:15px}
+.quiz .ans p{margin:.4em 0;max-width:none}
+.quiz .ans ul{margin:.4em 0;padding-left:1.2em}
+.quiz .ans li{margin:.25em 0}
+.quiz h3{margin:28px 0 4px}
+#qall{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:10px;background:var(--water);color:#fff;padding:10px 18px;min-height:44px;cursor:pointer;margin:6px 0 10px}
+#qall:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.quiz details p{color:var(--mute);font-size:15px}
+.check{list-style:none;padding:0;margin:10px 0}
+.check li{padding:8px 0 8px 32px;position:relative;border-bottom:1px solid var(--line)}
+.check li::before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;border:2px solid var(--mute);border-radius:5px}
+.check li.on::before{background:var(--gold);border-color:var(--gold)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.loop,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
+@media(max-width:600px){.builds{grid-template-columns:repeat(2,minmax(0,1fr))}.anat{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{grid-template-columns:minmax(0,1fr)}.tl .d{text-align:left;padding:10px 0 0}.run,.axis{grid-template-columns:4.5em minmax(0,1fr) 4.2em}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Baseline trained, MD crashes found: now choosing what to learn next</h1>
+<p class="lede">Conventional active-learning baseline for gold in water (MACE), 23 Nov – 10 Dec 2026. You have gone once around the first half of the loop: trained a model, ran it in molecular dynamics, and watched it fail. The next job is finding <em>where</em> it failed.</p>
+<div class="figs">
+<div><b>0.96</b><span>test energy error, meV/atom</span></div>
+<div><b>36.2</b><span>test force error, meV/Å</span></div>
+<div><b>5 of 5</b><span>MD runs crashed ("Lost atoms")</span></div>
+<div><b>12–78 ps</b><span>time to crash, of 100 ps planned</span></div>
+<div><b>0.89 vs 0.35</b><span>committee ρ: H-transfer vs plateau</span></div>
+</div>
+</div></header>
+
+<nav><div class="wrap">
+<a href="#loop">The loop</a><a href="#timeline">Timeline</a><a href="#accuracy">Model accuracy</a><a href="#committee">Committee</a><a href="#md">MD crashes</a><a href="#glossary">Glossary</a><a href="#quiz">Quiz</a><a href="#next">Next steps</a>
+</div></nav>
+
+<section class="band" id="loop"><div class="wrap">
+<h2>You are at station 3 of the active-learning loop</h2>
+<p>Active learning repeats four steps until the model is reliable. Click a station to see what you did there.</p>
+<div class="loop">
+<div class="fig" id="loopfig"><svg id="loopsvg" role="img" aria-label="Active learning loop with four stations"></svg></div>
+<div class="card" id="station" aria-live="polite"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="timeline"><div class="wrap">
+<h2>Eighteen days, from first login to first crash</h2>
+<p>Click a day to open it. Red marks a day with a failure you had to fix.</p>
+<div class="tl" id="tl"></div>
+<h3 style="margin-top:28px">Five tries to build LAMMPS</h3>
+<div class="builds">
+<div class="x"><b>25424 ✗</b>CMake 4 rejects old minimum version → policy fix</div>
+<div class="x"><b>33378 ✗</b>torch was a CUDA 13 build; CX3 max 12.9 → CPU torch</div>
+<div class="x"><b>44985 ✗</b>CPU torch needs MKL headers → <code>MKL_INCLUDE_DIR</code></div>
+<div class="x"><b>60972 ✗</b>98 % compiled; GPU-only MPI calls → <code>#ifdef MPI_STUBS</code></div>
+<div class="ok"><b>61914 ✓</b>Built 30 Nov; lists <code>mace</code> and <code>nequip/electrostatic</code></div>
+</div>
+</div></section>
+
+<section class="band" id="accuracy"><div class="wrap">
+<h2>The baseline is 2–3× worse exactly where its training data has gaps</h2>
+<div class="two">
+<div>
+<p>Errors of the baseline model (seed 0) on each dataset. It never saw the H-transfer or plateau structures.</p>
+<div class="seg" role="group" aria-label="Error measure">
+<button data-m="E" aria-pressed="false">Energy</button><button data-m="F" aria-pressed="true">Force</button><button data-m="Fz" aria-pressed="false">Force ⊥ surface</button>
+</div>
+<div class="bars" id="errbars"></div>
+<div class="key" id="errkey"></div>
+</div>
+<div>
+<h3>What this tells you</h3>
+<p>On ordinary snapshots the model is good: train and validation errors are almost equal (0.6 / 33.3 vs 0.6 / 34.2), so it is not overfitting.</p>
+<p>On proton-transfer and plateau structures, energy error rises from about 1 to 2.3–2.7 meV/atom and force error by about 1.5×. <b>Fz</b>, the force perpendicular to the gold, is always the hardest direction.</p>
+<p>Here you only know this because those 100 DFT calculations were already done. Your thesis method should flag such gaps <em>before</em> paying for DFT.</p>
+<p class="note">Training was still improving at epoch 99 (loss 0.00263 → 0.00241), which is why the optional <code>baseline_more_epochs</code> control matters.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="committee"><div class="wrap">
+<h2>The committee spots proton transfer but misses the plateau</h2>
+<p>Five copies of the model, identical except for the random seed, vote on each structure. Where they disagree (high force spread), the model is unsure. A good uncertainty measure should rank structures in the same order as their real error: that is the Spearman ρ below (1 = perfect).</p>
+<div class="two" style="margin-top:14px">
+<div class="card">
+<h3>Does disagreement predict error? (Spearman ρ)</h3>
+<div class="bars" id="rhobars" style="margin-top:14px"></div>
+<p class="note">H-transfer: members disagree by about 901 meV/Å on average versus 100–120 elsewhere. Plateau frames have ~50 % higher error but look no more uncertain: the model is <b>confidently wrong</b>. Energy spread was not informative (ρ −0.26 to 0.47).</p>
+</div>
+<div class="card">
+<h3>The five members on the test set</h3>
+<div class="scroll"><table>
+<thead><tr><th>Member</th><th>Jobs</th><th>E MAE</th><th>F MAE</th></tr></thead>
+<tbody id="members"></tbody>
+</table></div>
+<p class="note">E in meV/atom, F in meV/Å. Averaging all five (the committee mean) lowers force error on every set, e.g. test 36.2 → 33.7.</p>
+<p class="note">Caveat: all members share the same frozen charge (long-range) model, so mistakes in that part are invisible to the committee.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="md"><div class="wrap">
+<h2>Every 100 ps simulation collapsed, the first after 12 ps</h2>
+<p>Five starting structures, 400 K, 0.5 fs steps, 200 000 steps planned (job 143484–143488). Click a run.</p>
+<div class="axis" aria-hidden="true"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100 ps</span></div><span></span></div>
+<div class="runs" id="runs"></div>
+<div class="card" id="rundetail" style="margin-top:14px" aria-live="polite"></div>
+<h3 style="margin-top:28px">Anatomy of a crash (start 04)</h3>
+<div class="anat">
+<div><b>Stable</b>~400 K, potential energy ≈ −1074 eV up to step ~21 100.</div>
+<div><b>Falls into a hole</b>Within ~200 steps energy drops to −1348 eV: the model thinks it found a very stable state.</div>
+<div><b>Heats up</b>That energy turns into motion: temperature spikes to 7 000–31 000 K.</div>
+<div><b>Atoms escape</b>Motion stops, energy wanders −1000 to −2400 eV, then atoms leave the box: "Lost atoms".</div>
+</div>
+<p class="note">This is a <b>model hole</b>: a region the training data never covered, where the model predicts fake low energies. It is expected for an original-data-only model. The crash time (mean ≈ 46 ps) is now a baseline number to beat. Analysis of all five trajectories is job 151400.</p>
+</div></section>
+
+<section class="band alt" id="glossary"><div class="wrap">
+<h2>Glossary</h2>
+<input type="search" id="gq" placeholder="Search a term, e.g. residual" aria-label="Search the glossary">
+<div class="gl" id="gl"></div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Test yourself</h2>
+<p>Try to answer out loud first, then click "Show answer" to check yourself.</p>
+<button id="qall" type="button">Show all answers</button>
+<div class="quiz" id="qz"></div>
+</div></section>
+
+<section class="band alt" id="next"><div class="wrap">
+<h2>Next: pick candidates from just before each collapse</h2>
+<div class="two">
+<div><h3>Plan</h3><ul class="check" id="plan"></ul></div>
+<div><h3>Tell Jing</h3><ul class="check" id="jing"></ul></div>
+</div>
+<footer><p>Built from <code>docs/FYP_setup_log.md</code> and <code>CLAUDE.md</code>, as of 10 Dec 2026.</p></footer>
+</div></section>
+
+<script>
+{
+const S=[
+{n:"Train",s:"done",t:"Train the model",items:["<b>baseline</b>: MACE, 475 AIMD snapshots, 100 epochs on CPU, ~6 h (job 3058291)","<b>Committee</b>: 4 more models with seeds 1–4 (jobs 68987–68990)","Evaluated with <code>evaluate.py</code> and <code>committee_eval.py</code> (job 143398)","MACE learns only the <em>residual</em>: DFT minus the frozen charge model's long-range part"]},
+{n:"Simulate",s:"done",t:"Run molecular dynamics",items:["Built LAMMPS with MACE support after 5 attempts (job 61914)","Parity check: LAMMPS vs Python energy differ by 0.64 meV (tolerance 20) → PASS (jobs 143242, 143426)","100-step smoke test: 1.66 steps/s → ~33.5 h per 100 ps (job 143397)","5 × 100 ps production runs (jobs 143484–143488): <b>all crashed</b> at 12–78 ps"]},
+{n:"Find failures",s:"now",t:"Find where it goes wrong",items:["Committee: strong signal on H-transfer (ρ 0.89), weak on plateau (ρ 0.35)","Crash pattern: energy plunges, temperature spikes, atoms leave the box","Trajectory analysis on all starts: job 151400 (<code>analyze_all.pbs</code>)","To do: choose pre-collapse cutoffs and pick candidate frames"]},
+{n:"Label & retrain",s:"next",t:"Add DFT data and retrain",items:["In this package the DFT is already done for you","<b>H_transfer</b> stage: +42 proton-transfer structures, 200 epochs from baseline → MD","<b>plateau</b> stage: +58 structures from failing MD → MD","Optional <b>baseline_more_epochs</b>: same data, 300 epochs, to separate data from training time"]}];
+const tagTxt={done:"Done",now:"You are here",next:"Next"};
+let cur=2;
+const st=document.getElementById("station"),svg=document.getElementById("loopsvg");
+const showSt=i=>{cur=i;const x=S[i];st.innerHTML=`<span class="tag t-${x.s}">${tagTxt[x.s]}</span><h3>${i+1}. ${x.t}</h3><ul class="items">${x.items.map(a=>`<li>${a}</li>`).join("")}</ul>`;drawLoop()};
+const drawLoop=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const pw=Math.min(150,W*.36),ph=46,cx=W/2,cy=H/2,rx=Math.max(60,W/2-pw/2-8),ry=H/2-ph/2-10;
+const ang=[-90,0,90,180].map(a=>a*Math.PI/180);
+const P=ang.map(a=>[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]);
+let g=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--water)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+[-45,45,135,225].forEach(d=>{const a=d*Math.PI/180,x=cx+rx*Math.cos(a),y=cy+ry*Math.sin(a),r=Math.atan2(ry*Math.cos(a),-rx*Math.sin(a))*180/Math.PI;g+=`<path d="M-8,-7 L8,0 L-8,7 Z" fill="var(--water)" transform="translate(${x},${y}) rotate(${r})"/>`});
+const sw=Math.min(2*rx-pw-30,260),sh=Math.min(2*ry-ph-40,170);
+if(sw>90&&sh>70){const x0=cx-sw/2,y0=cy-sh/2,gh=sh*.32;
+g+=`<rect x="${x0}" y="${y0}" width="${sw}" height="${sh-gh}" rx="6" fill="var(--waterlt)"/>`;
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+for(let k=0;k<Math.floor(sw/32);k++){const x=x0+16+rnd()*(sw-32),y=y0+14+rnd()*(sh-gh-30),r=rnd()*360;g+=`<g transform="translate(${x},${y}) rotate(${r})"><circle r="6" fill="var(--red)" opacity=".85"/><circle cx="7" cy="5" r="3.4" fill="var(--bg)" stroke="var(--mute)"/><circle cx="-7" cy="5" r="3.4" fill="var(--bg)" stroke="var(--mute)"/></g>`}
+const n=Math.floor(sw/16);for(let row=0;row<3;row++)for(let k=0;k<n-(row%2);k++){g+=`<circle cx="${x0+8+k*sw/n+(row%2)*sw/n/2}" cy="${y0+sh-gh+9+row*(gh-6)/3}" r="${Math.min(8,sw/n/2-.5)}" fill="var(--gold)" stroke="color-mix(in srgb,var(--gold) 60%,#000)" stroke-width="1"/>`}
+g+=`<text x="${cx}" y="${y0+sh+20}" text-anchor="middle" font-size="14" fill="var(--mute)">Au slab + water, 260 atoms</text>`}
+P.forEach(([x,y],i)=>{const c=S[i].s,sel=i===cur,fill=c==="now"?"var(--gold)":c==="done"?"var(--water)":"var(--bg)",tc=c==="next"?"var(--ink)":"#fff";
+if(c==="now")g+=`<rect class="pulse" x="${x-pw/2}" y="${y-ph/2}" width="${pw}" height="${ph}" rx="23" fill="none" stroke="var(--gold)" stroke-width="4"/>`;
+g+=`<g class="node" tabindex="0" role="button" data-i="${i}" aria-label="${i+1}. ${S[i].t}"><rect x="${x-pw/2}" y="${y-ph/2}" width="${pw}" height="${ph}" rx="23" fill="${fill}" stroke="${sel?"var(--ink)":"var(--water)"}" stroke-width="${sel?3:2}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="${pw<130?14:15}" font-weight="600" fill="${tc}" style="stroke:none">${i+1}. ${S[i].n}</text></g>`});
+svg.innerHTML=g};
+svg.addEventListener("click",e=>{const n=e.target.closest(".node");if(n)showSt(+n.dataset.i)});
+svg.addEventListener("keydown",e=>{const n=e.target.closest(".node");if(n&&(e.key==="Enter"||e.key===" ")){e.preventDefault();showSt(+n.dataset.i);svg.querySelector(`.node[data-i="${n.dataset.i}"]`)?.focus()}});
+const loopRO=new ResizeObserver(drawLoop);loopRO.observe(svg);showSt(2);
+
+const T=[
+["23 Nov","First login and baseline training",0,["Connected with <code>ssh</code>; configured conda for conda-forge only (Imperial rule)","Copied the package with <code>scp</code> from the Mac and unpacked it","Built <code>au_water_response</code> (NequIP) and <code>au_water_mace</code> (MACE): separate because they need different e3nn versions","<code>verify_bundle.py</code> PASS; charge-model export parity: energy error 0.0","Validated all 9 MACE datasets (475 → 517 → 575 train+valid, 333 test)","Submitted baseline training: job 3058291"]],
+["24 Nov","Off campus? You need Unified Access",0,["CX3 is only reachable on the Imperial network; Unified Access must be requested from ICT","Baseline training finished at 00:15 (100 epochs, ~3.5 min each)"]],
+["25 Nov","Baseline evaluated; LAMMPS build begins",0,["Test MAE 0.96 meV/atom, 36.2 meV/Å; 2–3× worse on unseen H-transfer and plateau data","Cloned LAMMPS at a pinned commit; system GCC 8.5 too old, chose GCC 13.3.0","Wrote <code>build_lammps.pbs</code> (8 cores, 32 GB, 2 h)"]],
+["26–27 Nov","Build fails twice: CMake 4, then CUDA",1,["Job 25424: CMake 4 refuses LAMMPS's old minimum → <code>CMAKE_POLICY_VERSION_MINIMUM=3.5</code>","Job 33378: torch was a CUDA 13 build, CX3 only has CUDA ≤ 12.9.1 → swapped to <code>torch 2.13.0+cpu</code>; evaluation bit-identical","Job 44985: CPU torch's CMake wants MKL headers"]],
+["30 Nov","LAMMPS built on the fifth try",1,["Added <code>EXTRA_CMAKE_ARGS</code> with <code>MKL_INCLUDE_DIR</code> (job 60972 reached 98 %)","Patched <code>pair_mace.cpp</code> with <code>#ifdef MPI_STUBS</code> for GPU-only MPI calls","Job 61914 succeeded; set up Claude Code on CX3"]],
+["1 Dec","Committee before MD",0,["Decided to build an uncertainty baseline first: 4 extra seeds (jobs 68987–68990)","Wrote <code>04committee/committee_eval.py</code>: force spread, Spearman ρ, ranked candidates"]],
+["9 Dec","Parity, smoke test, production launched",0,["<code>prepare_md.py baseline</code>; parity PASS: |ΔE| 0.64 meV, max |ΔF| 1.6e-5 eV/Å","100-step smoke test OK, 1.66 steps/s; archived as <code>runs/baseline_smoke100</code>","5 × 100 ps MD submitted (jobs 143484–143488, 60 h walltime)","Committee evaluation done (job 143398): ρ 0.89 H-transfer, 0.35 plateau"]],
+["10 Dec","All five MD runs crash",1,["Every run ended with <code>ERROR: Lost atoms</code>, at 12–78 ps","Pattern: energy plunge → temperature spike → atoms escape: a model hole","New <code>analyze_all.pbs</code>; analysis submitted as job 151400"]]];
+document.getElementById("tl").innerHTML=T.map(([d,h,b,l])=>`<div class="d">${d}</div><details class="${b?"bad":""}"><summary>${h}</summary><ul class="items">${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("");
+
+const D=[["Training pool","475 frames, seen"],["Test","333 frames, unseen"],["H_transfer pool","42 frames, unseen"],["Plateau pool","58 frames, unseen"]];
+const V={E:{u:"meV/atom",a:[0.60,0.96,2.25,2.70]},F:{u:"meV/Å",a:[33.4,36.2,53.2,53.9],b:[30.9,33.7,44.5,52.1]},Fz:{u:"meV/Å",a:[43.7,49.7,59.8,70.3]}};
+const eb=document.getElementById("errbars"),ek=document.getElementById("errkey");
+const drawErr=m=>{const v=V[m],mx=Math.max(...v.a)*1.05;
+eb.innerHTML=D.map(([n,s],i)=>`<div class="lab">${n}<small>${s}</small></div><div class="track"><div class="bar a${v.b?"":" solo"}" style="width:${v.a[i]/mx*100}%"></div>${v.b?`<div class="bar b" style="width:${v.b[i]/mx*100}%"></div>`:""}</div><div class="val">${v.a[i].toFixed(m==="E"?2:1)}${v.b?`<br>${v.b[i].toFixed(1)}`:""}</div>`).join("");
+ek.innerHTML=`<span><i style="background:var(--water)"></i>Baseline, ${v.u}</span>`+(v.b?`<span><i style="background:var(--gold)"></i>Committee mean of 5</span>`:"");
+document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m))};
+document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawErr(b.dataset.m)});
+drawErr("F");
+
+const R=[["Training pool",.29],["Test",.34],["H_transfer",.89],["Plateau",.35]];
+document.getElementById("rhobars").innerHTML=R.map(([n,r])=>`<div class="lab">${n}</div><div class="track"><div class="bar solo" style="width:${r*100}%;background:${r>.6?"var(--water)":"var(--mute)"}"></div></div><div class="val">${r.toFixed(2)}</div>`).join("");
+const M=[["s0 (baseline)","3058291",1.0,36.2],["s1","68987",2.1,35.8],["s2","68988",1.3,36.3],["s3","68989",1.8,37.2],["s4","68990",0.9,37.5]];
+document.getElementById("members").innerHTML=M.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2].toFixed(1)}</td><td>${r[3].toFixed(1)}</td></tr>`).join("");
+
+const RUN=[["00",143484,114000,"17:33",2],["01",143485,155600,"26:05",2],["02",143486,53000,"11:04",1],["03",143487,113300,"22:27",1],["04",143488,24300,"04:42",1]];
+const rd=document.getElementById("rundetail"),rs=document.getElementById("runs");
+rs.innerHTML=RUN.map(([s,j,st],i)=>{const ps=st*5e-4;return `<button class="run" data-i="${i}" aria-pressed="false"><span>start_${s}</span><span class="rt"><span class="rf" style="width:${ps}%"></span><span class="rx" style="left:${ps}%">✕</span></span><span class="val">${ps.toFixed(ps%1?1:0)} ps</span></button>`}).join("");
+const showRun=i=>{const [s,j,st,w,l]=RUN[i];rs.querySelectorAll(".run").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));
+rd.innerHTML=`<h3>start_${s}: job ${j}</h3><p>Reached step <b>${st.toLocaleString("en-GB")}</b> of 200 000 (${(st*5e-4).toFixed(1)} ps, ${Math.round(st/2000)} % of the run) after <b>${w}</b> h of wall time, then lost <b>${l}</b> atom${l>1?"s":""} of 260.</p><p class="note">Trajectory (<code>dump.out</code>, every 20 steps) and restart files every 10 000 steps are kept in <code>03lammps_MD/runs/baseline/start_${s}/</code>.</p>`};
+rs.addEventListener("click",e=>{const b=e.target.closest(".run");if(b)showRun(+b.dataset.i)});
+showRun(4);
+
+const G=[["HPC / CX3","Imperial's supercomputer. Runs Linux (Red Hat 8.10)."],["Login node","The shared 'reception desk' after ssh. Light work only: editing, installing, submitting."],["Compute node","Where heavy work runs. Reached only by submitting a job."],["PBS / qsub","The job scheduler. qsub submits a script with a request for cores, memory and time."],["Conda environment","A separate box of packages with exact versions. You have two: au_water_response and au_water_mace."],["conda-forge","The only conda channel allowed here; Anaconda's defaults channel is forbidden for licensing."],["DFT","Accurate but expensive quantum calculation of energies and forces: the 'true' labels."],["AIMD","Molecular dynamics with DFT forces. Source of the original snapshots."],["MD","Molecular dynamics: move atoms step by step using forces."],["MLIP","Machine-learning interatomic potential: an ML model predicting energy and forces from atom positions."],["MACE","The equivariant graph neural network used here. Looks 5 Å around each atom (short-range)."],["Charge-response model","A frozen NequIP model giving atomic charges and the long-range electrostatic energy and forces."],["Residual learning","MACE learns only what the charge model misses: E_DFT − E_LR. Both are added back in MD."],["Epoch","One full pass through the training data."],["Train / validation / test","Learn from / monitor during training / final grade on data never seen."],["MAE","Mean absolute error: the average size of the mistakes."],["Fz","Force component perpendicular to the gold surface; the hardest direction."],["Overfitting","Memorising training data: train error much lower than validation error. Not the case here."],["Active learning","Train → simulate → find failures → label with DFT → retrain, repeated."],["Committee","Several models differing only in random seed. Their disagreement estimates uncertainty."],["Spearman ρ","Rank correlation: does higher uncertainty go with higher error? 1 is perfect, 0 is none."],["LAMMPS","The MD program, compiled with MACE support and the custom fix nequip/electrostatic."],["Parity check","validate_static.py: LAMMPS and Python must give the same energy and forces before MD."],["Smoke test","A short 100-step run to check that a simulation starts and behaves before a long run."],["Lost atoms","LAMMPS error when atoms fly out of the box: here a sign the simulation blew up."],["Model hole","A region outside the training data where the model predicts fake low energies, so MD falls in."],["Dipole plateau","Sustained high water dipole near the surface seen before failing MD collapses."],["TorchScript export","Turning a PyTorch model into a form LAMMPS can run without Python."],["Walltime","Real clock time a job may use. Hitting it is a timeout, not a failure."]];
+const gl=document.getElementById("gl"),gq=document.getElementById("gq");
+const drawG=()=>{const q=gq.value.trim().toLowerCase();const f=G.filter(([a,b])=>!q||(a+" "+b).toLowerCase().includes(q));gl.innerHTML=f.length?f.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join(""):`<div>No term matches. Try "model" or "job".</div>`};
+gq.addEventListener("input",drawG);drawG();
+
+const Q=[["Why can't you run scp from inside your CX3 session to fetch a file from your Mac?","CX3 cannot reach your Mac: the Mac has no address CX3 can connect to. The Mac can reach CX3, so you run scp from the Mac and push the file over."],["What is the difference between a login node and a compute node, and why does it matter?","The login node is shared by everyone and only for light work. Heavy work (training, MD) goes to compute nodes through PBS, or it slows everyone down and may be killed."],["Why are there two conda environments instead of one?","MACE needs e3nn 0.4.4 and NequIP needs e3nn 0.6.0. One environment cannot hold both versions."],["What is a residual model, and why does MACE learn E_DFT − E_LR?","MACE only looks 5 Å around each atom, so it cannot capture long-range electrostatics. The charge model handles that part; MACE learns the rest. In MD both are added back."],["Why must the charge-response model be frozen and identical in training and MD?","It defines MACE's training target. If it differed in MD, MACE's correction would be added to the wrong long-range part and the total would be wrong."],["What do train, validation and test errors each tell you? What would overfitting look like?","Train: how well it fits what it learned from. Validation: whether it generalises during training. Test: the final unbiased grade. Overfitting: train error far below validation error."],["The baseline's H-transfer error is about 2.5× its test error. What does that suggest, and why is it not a fair test after the H_transfer stage?","There is a gap in the training data around proton transfer. After the H_transfer stage those structures are in the training data, so a low error there is expected and proves little."],["Why is baseline_more_epochs an important control?","The baseline was still improving at epoch 99. Without this control you could not tell whether later stages improved because of new data or just longer training."],["Why might a model with a low average force error still produce an unstable simulation?","An average hides rare regions. MD can wander into one hole the data never covered, and a single fake energy minimum is enough to crash it. Your five runs did exactly this."],["Why did LAMMPS need a newer compiler than the system default?","PyTorch 2.13's C++ library uses newer C++ features than GCC 8.5 (2018) supports."],["How does this conventional loop differ from the information-guided approach in your thesis?","The conventional loop is reactive: you find missing data only after a simulation breaks. The thesis aims to estimate a configuration's value before running DFT, to build small informative datasets on purpose."],["Your committee ranks H-transfer frames well (ρ 0.89) but not plateau frames (ρ 0.35). Why might that be?","Seed-only members trained on the same data can agree on the same wrong answer, and they share the frozen long-range model, so errors from there are invisible. Plateau frames are 'confidently wrong'."]];
+const Q2=[
+["What parameters does the MACE model take into account?",`<p><b>What goes in:</b> only the element of each atom (H, O, Ne, Au) and its position. Your system has 260 atoms: 64 Au, 60 O, 120 H and 16 Ne (the Ne and the bottom two Au layers are frozen in MD). <b>What comes out:</b> one energy per atom, summed to the total energy; forces are minus its derivative with respect to positions, so they are always consistent with the energy. Here the target is the <em>residual</em> (DFT minus the charge model).</p>
+<p><b>Settings that shape the model</b> (<code>02MACE_training/baseline/config.yaml</code>):</p>
+<ul><li><code>r_max 5.0</code> Å: each atom only sees neighbours within 5 Å.</li>
+<li><code>num_interactions 2</code>: two rounds of message passing, so information can travel about 2 × 5 = 10 Å.</li>
+<li><code>max_ell 2</code>: angles are described up to l = 2 spherical harmonics (directions and their shapes, not just distances).</li>
+<li><code>correlation 3</code>: each message combines up to 3 neighbours at once, i.e. up to 4-body terms. This is what makes MACE accurate with few layers.</li>
+<li><code>num_channels 32</code>, hidden irreps <code>32x0e+32x1o</code>: 32 scalar and 32 vector features per atom, the model's 'width'.</li>
+<li><code>num_radial_basis 8</code>, <code>num_cutoff_basis 5</code>, <code>radial_MLP [64,64,64]</code>: how distances are encoded and smoothly cut to zero at 5 Å.</li>
+<li><code>E0s average</code>: a reference energy per element, subtracted before learning.</li></ul>
+<p><b>Training settings:</b> loss on energy and forces with equal weights (1 : 1), Adam optimiser, learning rate 0.001 cut by ×0.6 when validation stalls for 10 epochs, batch size 1, gradient clipping 0.5, float32, seed 0, 100 epochs on CPU.</p>
+<p class="note">These are pinned by the package. Changing any of them is a decision to agree with Jing.</p>`],
+["Physical vs theoretical checks: how could you test the model on a simple physical molecule?",`<p class="note">This is my reading of your note; check it with whoever raised it.</p>
+<p><b>Theoretical checks</b> are what you have so far: error numbers (MAE), committee uncertainty, correlation with error. <b>Physical checks</b> ask: does the model reproduce things whose answer you know?</p>
+<p>Build small test systems from scratch and relax or simulate them with the model:</p>
+<ul><li><b>One water molecule:</b> O–H ≈ 0.96–0.97 Å, H–O–H angle ≈ 104.5°.</li>
+<li><b>Water dimer:</b> O–O ≈ 2.9 Å, binding energy ≈ 0.2 eV (≈ 5 kcal/mol).</li>
+<li><b>A shared proton</b> between two waters (Zundel-like H<sub>5</sub>O<sub>2</sub><sup>+</sup>): the kind of structure the baseline gets wrong.</li>
+<li><b>Liquid water:</b> density ≈ 1 g/cm³ and the radial distribution function (see the pair correlation question).</li></ul>
+<p>Two cautions. First, an MLIP learns <em>DFT</em>, so the fair reference is a DFT calculation with the same settings; experiment differs partly because of the DFT functional. Second, isolated molecules are far from your training data (water on gold), so a failure there tests extrapolation, which is itself useful for the thesis.</p>`],
+["Force fields: what would success look like for my model?",`<p>Think of it as four levels, each harder than the last:</p>
+<ul><li><b>Accuracy on held-out data:</b> low test errors (baseline: 0.96 meV/atom, 36.2 meV/Å), and no big jump on rare structures (baseline: 2–3× worse on H-transfer and plateau).</li>
+<li><b>Stability:</b> all 5 starts run the full 100 ps without 'Lost atoms'. The baseline managed 0 of 5 (12–78 ps, mean ≈ 46 ps). A run cut off by the walltime is <em>censored</em>, not a failure.</li>
+<li><b>Correct physics:</b> the MD reproduces AIMD/DFT observables: pair correlation functions, the water density profile above the gold, molecular orientation and dipole, hydrogen bonding, proton-transfer barriers and rates, and no spurious water dissociation.</li>
+<li><b>Efficiency (the thesis):</b> reaching the same quality with fewer DFT calculations than the conventional loop, because the configurations added were chosen for their information value.</li></ul>
+<p>Low average error alone is not success: your baseline already has it and still crashes.</p>`],
+["What is a pair correlation function g(r), and how would you use it?",`<p><b>Definition:</b> g(r) tells you how likely you are to find another atom at distance r from a given atom, compared with a uniform random gas at the same density. g(r) = 1 means 'no structure'; peaks are shells of neighbours; g(r) = 0 at short r because atoms cannot overlap.</p>
+<p><b>Water (typical values):</b> O–H peak at ≈ 0.97 Å (the covalent bond), a second O–H peak at ≈ 1.8 Å (hydrogen bonds), O–O first peak at ≈ 2.8 Å with a minimum near 3.3 Å. Integrating up to that minimum gives the coordination number (≈ 4 neighbours in water). Many DFT functionals give an O–O peak that is too high ('overstructured').</p>
+<p><b>Use for your project:</b></p>
+<ul><li>Compute g(r) (O–O, O–H, Au–O) from model MD and compare with the AIMD reference: the model should match DFT structure, not only DFT errors.</li>
+<li>Only use frames <em>before</em> each collapse, so the crash does not pollute the average.</li>
+<li>Look for unphysical features: weight at very short O–H or O–O distances, or between 1.0 and 1.5 Å O–H, signals proton sharing or a model hole.</li>
+<li>Near the gold surface the system is not uniform, so also plot the water density along z.</li></ul>
+<p class="note">The package's <code>analyze_trajectory.py</code> computes dipoles, proton switches, short contacts and density, but not g(r). It could be added with ASE or MDAnalysis as a job on the trajectories.</p>`]];
+const qz=document.getElementById("qz"),qhtml=(L,o)=>L.map(([q,a],i)=>`<details><summary>${i+o+1}. ${q}</summary><div class="ans">${/^\s*</.test(a)?a:`<p>${a}</p>`}</div></details>`).join("");
+qz.innerHTML=`<h3>From the setup log</h3>`+qhtml(Q,0)+`<h3>From your meeting notes</h3>`+qhtml(Q2,Q.length);
+const qall=document.getElementById("qall");
+qall.addEventListener("click",()=>{const ds=[...document.querySelectorAll("#qz details")],open=!ds.every(d=>d.open);ds.forEach(d=>d.open=open);qall.textContent=open?"Hide all answers":"Show all answers"});
+document.getElementById("qz").addEventListener("toggle",()=>{qall.textContent=[...document.querySelectorAll("#qz details")].every(d=>d.open)?"Hide all answers":"Show all answers"},true);
+
+const PL=[[1,"Conda, both environments, all checks"],[1,"Train baseline and evaluate"],[1,"Build LAMMPS"],[1,"Committee of 5 trained and scored"],[1,"Parity, smoke test, 5 × 100 ps MD (all crashed)"],[0,"Inspect job 151400: find pre-collapse windows"],[0,"Pick active-learning candidates before the runaway"],[0,"Train H_transfer → MD"],[0,"Train plateau → MD"],[0,"Optional: baseline_more_epochs"]];
+const JG=["CPU torch swap (no CUDA 13 on CX3)","CMake 4 policy fix","MKL and pair_mace.cpp build edits","The forces_key warning","Committee seeds 1–4","Is CPU-only training intended?","Show her the crash steps"];
+document.getElementById("plan").innerHTML=PL.map(([d,t])=>`<li class="${d?"on":""}">${t}</li>`).join("");
+document.getElementById("jing").innerHTML=JG.map(t=>`<li>${t}</li>`).join("");
+}
+</script>
+</body>
+</html>
