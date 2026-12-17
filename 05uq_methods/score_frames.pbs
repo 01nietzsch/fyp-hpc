@@ -1,0 +1,16 @@
+#!/bin/bash
+# Extract baseline MACE descriptors for all four pools (908 frames, ~0.7 s each).
+# Submit from the handoff root:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3 05uq_methods/score_frames.pbs
+#PBS -N uq_descriptors
+#PBS -l select=1:ncpus=1:mem=8gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python 05uq_methods/score_frames.py
+ls -l 05uq_methods/descriptors

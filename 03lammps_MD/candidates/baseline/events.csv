@@ -1,0 +1,6 @@
+start,ionised_at_step0,first_ionised_ps,persistent_onset_ps,sinking_O_id,sinking_O_loses_H_ps,contact_ps,sinking_O_nH_at_contact,ionised_frac_onset_to_contact,sinking_O_ever_deprotonated
+start_00,False,0.34,0.34,213,0.34,1.58,0,1.0,True
+start_01,False,0.23,0.23,253,0.23,2.33,0,1.0,True
+start_02,False,1.38,1.38,226,6.75,6.82,1,1.0,True
+start_03,False,5.74,5.74,259,6.28,6.76,1,1.0,True
+start_04,False,3.52,3.52,249,3.84,6.29,0,1.0,True

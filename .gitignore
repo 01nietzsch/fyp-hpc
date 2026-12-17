@@ -1,22 +1,43 @@
-# Track scripts, configs, notes and small results. Leave out large or regenerable files.
+# Track scripts, configs, notes and small results only.
+# Agreed with Jing (Dec 2026): NO DFT data goes to GitHub. Models, descriptors
+# and MD trajectories also stay on CX3 (too large).
 
 # LAMMPS source/build: has its own Git repository (our edit is in docs/patches/)
 /lammps-au-water/
 
-# Datasets and structures
+# --- DFT data: structures with energy/force labels, residual/LR caches ---
 /data/
 *.xyz
+*.extxyz
+*.traj
+*.db
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.npy
 *.npz
+# Raw DFT code output, in case any is ever copied here
+OUTCAR*
+vasprun*.xml
+*.cube
 
-# Models and checkpoints
+# --- Trained models and checkpoints ---
 *.pt
 *.pth
 *.model
 *.ckpt
 checkpoints/
 
-# MD runs and raw training output
+# --- Descriptors (per-atom arrays, ~125 MB) ---
+/05uq_methods/descriptors/
+
+# --- MD inputs, trajectories and raw training output ---
 /03lammps_MD/runs/
+*.lmp
+*.inc
+*.dump
+*.lammpstrj
 *.out
 *.bin
 *.lammps
@@ -29,7 +50,15 @@ checkpoints/
 
 # Archives, caches, secrets, machine-specific settings
 *.zip
+*.tar
+*.tar.*
+*.gz
 __pycache__/
 *.pyc
 .env
 .claude/settings.local.json
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.netrc

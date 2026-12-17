@@ -446,3 +446,50 @@ cd ~/Au_water_AL_HPC
 - `git init` in the project root (branch `main`, no remote: nothing is uploaded). Tracks scripts, configs, notes and small results. `.gitignore` leaves out data, models/checkpoints, MD runs, raw logs, PBS output and `lammps-au-water/` (it has its own repository).
 - Our `pair_mace.cpp` edit is saved as `docs/patches/lammps_source_edits.patch`.
 - Git is NOT a backup of the ignored files (datasets, trained models, trajectories).
+
+## 2026-12-13 (cont.) – Baseline MD: real failure times (corrects the 10 Dec entry)
+- **Correction:** the 10 Dec "12–78 ps" values are when LAMMPS stopped, not when the physics failed. Use the table below as the baseline failure metric instead.
+- DFT reference (all 908 frames): O–Au never below 2.25 Å. In every start one O sinks into a surface Au, below 2.0 Å and on to ~1.3 Å, and stays there (fraction of the next 5 ps below 1.8 Å: 1.00 in four starts, 0.80 in start_02, which collapses within that window). T stays ~400 K and PE drifts down slowly, so thermo output alone does not reveal it.
+  | start | O–Au < 2.0 Å (ps) | T/PE collapse (ps) | LAMMPS stopped (ps) |
+  |---|---|---|---|
+  | 00 | 1.58 | 56.1 | 57 |
+  | 01 | 2.33 | 23.9 | 78 |
+  | 02 | 6.82 | 9.5 | 26.5 |
+  | 03 | 6.76 | 56.6 | 57 |
+  | 04 | 6.29 | 10.6 | 12 |
+- In 00, 01 and 04 the O has no H within 1.25 Å in the sampled frames around contact; in 02 and 03 it still has one. start_02 also has an H > 1.4 Å from any O from 1.7 ps. Dissociation may come first, but this has not been tested.
+- New `03lammps_MD/find_collapse.py` → `03lammps_MD/baseline_collapse.csv` (thresholds are screening choices).
+- `analyze_trajectory.py` rerun on the login node (~4 min) with `--last-step` = last dump before O–Au < 2.0 Å: 3140 / 4640 / 13620 / 13500 / 12560. All OK, `summary.json` + density written. Full-length CSVs kept as `analysis/frame_diagnostics_full.csv`; old start_04 summary kept as `summary_stale_100frames.json`.
+- Pre-contact mean Pz −0.25 to −0.46 e·Å (std 0.5–0.6): no high positive dipole plateau in the baseline before failure.
+- AL candidates should come from the approach to contact (O–Au 2.25 → ~2.0 Å), not from near the crash. Cutoff choice to be confirmed with Jing.
+
+## 2026-12-13 (cont.) – Extra-epochs control evaluated
+- `evaluate.py baseline_more_epochs` (login node) → `02MACE_training/baseline_more_epochs/evaluation/MAE.csv`. Energy (meV/atom) / force (meV/Å) MAE:
+  | Dataset | baseline | H_transfer | more_epochs (control) |
+  |---|---|---|---|
+  | original_test | 0.96 / 36.2 | 1.01 / 31.2 | **0.69 / 30.5** |
+  | H_transfer_pool | 2.25 / 53.2 | 0.96 / 26.3 (mostly its own training data) | 2.17 / 44.0 |
+  | plateau_pool (unseen by all three) | 2.70 / 53.9 | **1.70** / 50.7 | 2.87 / **50.5** |
+- Force gains on original_test and plateau are matched by extra epochs alone, so they cannot be credited to the H-transfer data. Plateau *energy* is the exception: it improves only with the H-transfer data. The control got ~39 % more gradient updates (see above), and there is one seed per stage, so small differences mean little.
+
+## 2026-12-13 (cont.) – Baseline MD: water dissociates BEFORE the O–Au contact, in all 5 starts
+- New `03lammps_MD/select_candidates.py` → `03lammps_MD/candidates/baseline/`. Each H is assigned to its nearest O; onset = first frame of an ionised stretch (any O without exactly 2 H) lasting ≥ 20 dumps (0.2 ps). Same onsets with 10 or 50 dumps. After onset, no start has a fully neutral frame again before contact.
+  | start | dissociation (ps) | O–Au of the H-losing O at onset (Å) | sinking O loses its H (ps) | O–Au < 2.0 Å (ps) | H on sinking O at contact |
+  |---|---|---|---|---|---|
+  | 00 | 0.34 | 3.4 | 0.34 | 1.58 | 0 |
+  | 01 | 0.23 | 2.7 | 0.23 | 2.33 | 0 |
+  | 02 | 1.38 | 11.0 | 6.75 | 6.82 | 1 |
+  | 03 | 5.74 | 3.4 | 6.28 | 6.76 | 1 |
+  | 04 | 3.52 | 12.4 | 3.84 | 6.29 | 0 |
+- So the order is: H transfer → H-deficient O (OH or O) near Au → O sinks into Au → T/PE collapse. This answers the "not tested" note in the previous MD entry. It shows order in 5/5 runs, not proof of cause. Use dissociation onset as an additional, earlier failure metric.
+- DFT coverage by the same definition: ionised frames 2/475 train pool, 0/333 test, 23/42 H_transfer, 0/58 plateau. In H_transfer the H-deficient O is never closer than 5.8 Å to Au (3.19 Å in the 2 train-pool frames). **So the H_transfer stage targets the first step, but nothing covers OH/O close to Au.** Expectation to test in H_transfer MD: later onset; if dissociation still happens, the O–Au sink may remain.
+- Committee force spread (max atom, meV/Å): 71–204 over 60 frames before onset (per-start means 89–121) vs ≥ 624 in every candidate from onset on. It flags dissociation clearly, but gives no warning in the frames 20–100 fs before it (77–151).
+- 63 proposed candidates (35 around onset, 28 on approach; source, step, atom IDs and reason recorded). Frames within a start are only 10–50 fs apart in places, hence correlated: thin them before DFT. No DFT run. Jing to confirm choice and cutoffs.
+- `prepare_md.py H_transfer` run (200k steps, same starts and seeds): `structure.lmp`, `frozen.inc`, `control.inp` and the response model are byte-identical to baseline; only the MACE model differs. Parity check and MD NOT yet submitted.
+
+## 2026-12-13 (cont.) – H_transfer parity PASS; findings/ started; descriptor extraction ready
+- Parity job **176214** (H_transfer, exit 0, 2 min 50 s): **PASS**. |ΔE| 0.67 meV (tol 20), max |ΔF| 1.6e-5 eV/Å (tol 5e-4). MD not submitted.
+- **Refines the dissociation entry above:** the order holds relative to O–Au < 2.0 Å. Before onset, O–Au had already dipped briefly below the DFT minimum of 2.25 Å in starts 00 (2.247), 04 (2.249) and 03 (2.146 at 5.54 ps, by the still-intact O that later sinks).
+- New rule in `CLAUDE.md` ("Working rules"): interpreted results are saved in full in `findings/`, listed in `findings/INDEX.md`. Three write-ups added for today.
+- New `05uq_methods/` (`score_frames.py`, `score_frames.pbs`): per-atom baseline descriptors for the four pools. Tested on 2 frames; details in `05uq_methods/LOG.md`. Full run not submitted.
+- Descriptor job **176222** done (exit 0, 13 min): all 908 frames, 64 descriptors per atom, checks passed. See `05uq_methods/LOG.md`.
