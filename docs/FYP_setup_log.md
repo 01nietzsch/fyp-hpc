@@ -493,3 +493,9 @@ cd ~/Au_water_AL_HPC
 - New rule in `CLAUDE.md` ("Working rules"): interpreted results are saved in full in `findings/`, listed in `findings/INDEX.md`. Three write-ups added for today.
 - New `05uq_methods/` (`score_frames.py`, `score_frames.pbs`): per-atom baseline descriptors for the four pools. Tested on 2 frames; details in `05uq_methods/LOG.md`. Full run not submitted.
 - Descriptor job **176222** done (exit 0, 13 min): all 908 frames, 64 descriptors per atom, checks passed. See `05uq_methods/LOG.md`.
+
+## 2026-12-25 – H_transfer production MD submitted
+- Checked first: `runs/H_transfer/start_00..04` clean (no outputs); `control.inp` identical to baseline (200,000 steps, dt 0.5 fs, same starts); only the MACE model differs (provenance mace_sha256 4e400dae…). Parity PASS earlier (job 176214).
+- Submitted from the handoff root: `qsub -m abe -l walltime=60:00:00 -v CONDA_BASE=$HOME/miniforge3,STAGE=H_transfer,INDEX=NN -N md_Htr_NN 03lammps_MD/md_one.pbs`.
+- Jobs **316847–316851** = `md_Htr_00..04` (queue v1_small, 4 cores, 16 GB). Expected ~33.5 h each if speed matches baseline.
+- To compare against baseline: O–Au < 2.0 Å times 1.6/2.3/6.8/6.8/6.3 ps and dissociation onset 0.3/0.2/1.4/5.7/3.5 ps (starts 00–04); reuse the 13 Dec analysis scripts once runs finish.
