@@ -517,3 +517,4 @@ cd ~/Au_water_AL_HPC
 - `prepare_md.py baseline_more_epochs` → `runs/baseline_more_epochs` (5 starts, 200,000 steps). Structures, frozen atoms, control files and response model byte-identical to H_transfer; only the MACE model differs (sha256 124cd914…).
 - Purpose: test whether longer training alone causes the folded-water crash.
 - Parity job **318772** submitted (a first `qsub` timed out on a slow PBS server and never reached the queue). Result pending; MD not submitted.
+- Parity job **318772**: **PASS**. |ΔE| 0.62 meV (tol 20), max |ΔF| 1.7e-5 eV/Å (tol 5e-4). MD still not submitted (waiting for Vladimir's OK).
