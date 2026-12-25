@@ -15,7 +15,7 @@
 - LAMMPS: **one MPI process only** (threads allowed). No Kokkos/GPU flags. Run the parity check (`validate_static.py`) before any production MD.
 - Ask before deleting anything, before submitting jobs, and before changing environments.
 - After meaningful progress, append a dated entry to `docs/FYP_setup_log.md`.
-- Local Git repo (since 13 Dec, branch `main`, no remote): scripts, configs, notes and small results only. Do not add a remote or push without the user's OK; never `git add -f` ignored files; no `git clean` / `git reset --hard`.
+- Git repo (since 13 Dec, branch `main`), pushed to GitHub: `origin` = `git@github.com:01nietzsch/fyp-hpc.git`. Rules agreed with Jing (written in `.gitignore`): scripts, configs, notes and small results only; **no DFT data** (structures with energy/force labels, caches); models, descriptors and MD runs stay on CX3. Commit log/status/findings updates as you go; ask before each push; never `git add -f` ignored files; no `git clean` / `git reset --hard` / force-push.
 
 ## Working rules
 - Whenever you interpret results (tables, conclusions, caveats, what it means for the thesis, next steps), also save that **full write-up, not a summary**, as a markdown file in `findings/`, named `YYYY-MM-DD_<topic>.md`. Include the numbers, the files and job IDs they came from, the caveats, and the open questions. Then add a one-line entry linking to it in `findings/INDEX.md`. Tell the user the file name at the end of the answer. Do this **before** asking about the next step.
