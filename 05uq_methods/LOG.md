@@ -22,3 +22,13 @@
 - Checks on every file: float64, all values finite, atoms per frame and `frame_index` agree with `04committee/results/per_frame.csv`, `frame_source_index` = 0…n−1.
 - Every frame has 120 H, 60 O, 64 Au and 16 Ne. `atomic_numbers` allows selecting by element.
 - No uncertainty scores computed.
+
+## 2026-12-25 – UQ methods built (families 1–4, 6, 7); benchmark submitted
+- Shared code `uq_common.py`: all scores rate the baseline (seed 0) against its own per-atom force error; fitted on the 428 training frames only; Ne excluded. Note: `04committee/results/predictions.npz` energies/forces are residual + LR totals.
+- **Step 1** (`uq_step1.py`, job **316924**, 6 min): kNN, Mahalanobis, GMM, LLPR (frame energy), LPR (atom), last-layer Mahalanobis. Last-layer features checked: rebuild baseline energy exactly. Results in `findings/2026-12-25_uq-step1-distance-llpr.md`.
+- **Step 1b** (`uq_step1b_llpr_forces.py`, job **316962**): LLPR with force gradient features; check: −G·θ reproduces model forces to 3e-15; ~6 s/frame.
+- **Step 3** (`uq_step3_gp.py`): job 316928 failed (Cholesky on Au, absolute jitter too small for S); fixed with relative jitter; rerun job **316960** OK (7 min). gp_var plateau ρ 0.40, gp_err 0.47. Length-scale factor chosen 2 (grid edge).
+- **Step 4** bootstrap ensemble: `prepare_bootstrap.py` → `02MACE_training/bootstrap/baseline_b1..b4` (263–279 unique of 428 frames); jobs **316930–316933**; score with `uq_step4_bootstrap.py` afterwards.
+- **Step 6** `uq_step6_calibration.py` written; run once all scores exist.
+- **Step 7** `uq_step7_select.py` run on login node: 16 strategies, B = 20 from 87 candidates. Most score methods pick ≥ 19 H_transfer frames; overlaps 17–19/20 among committee/knn/gmm/mahal/gp. `eig_frame` = `top_llpr_frame` exactly (not trained).
+- **Family 5** not trained (needs Jing): `FAMILY5_PLAN.md`.

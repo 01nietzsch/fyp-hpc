@@ -499,3 +499,9 @@ cd ~/Au_water_AL_HPC
 - Submitted from the handoff root: `qsub -m abe -l walltime=60:00:00 -v CONDA_BASE=$HOME/miniforge3,STAGE=H_transfer,INDEX=NN -N md_Htr_NN 03lammps_MD/md_one.pbs`.
 - Jobs **316847–316851** = `md_Htr_00..04` (queue v1_small, 4 cores, 16 GB). Expected ~33.5 h each if speed matches baseline.
 - To compare against baseline: O–Au < 2.0 Å times 1.6/2.3/6.8/6.8/6.3 ps and dissociation onset 0.3/0.2/1.4/5.7/3.5 ps (starts 00–04); reuse the 13 Dec analysis scripts once runs finish.
+
+## 2026-12-25 (cont.) – Uncertainty-method comparison built and running
+- Vladimir asked to build and run all UQ method families (permission to continue through all steps). Families 1–4, 6, 7 built in `05uq_methods/`; family 5 (changes architecture/loss) written up for Jing in `05uq_methods/FAMILY5_PLAN.md`, not trained. Details: `05uq_methods/LOG.md`.
+- No new conda packages: GMM and GP written in numpy/torch (scikit-learn is not in `au_water_mace`).
+- Step 1 result (job 316924): committee best overall (all-frame ρ 0.54) and on H_transfer (0.91); Mahalanobis best on plateau (0.63 vs 0.37), not significant once correlated frames are block-resampled; energy LLPR fails. See `findings/2026-12-25_uq-step1-distance-llpr.md`.
+- Jobs: step 1b force-LLPR 316962; GP 316960 (done); bootstrap 316930–316933; benchmark fine-tunes **317019–317034** (16 runs, `06al_benchmark/runs/`, submitted with `-m a`, emails only on abort); reference evaluation 317036.

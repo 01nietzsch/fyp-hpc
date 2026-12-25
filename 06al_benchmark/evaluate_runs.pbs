@@ -1,0 +1,16 @@
+#!/bin/bash
+# Evaluate all trained benchmark models + references on the held-out frames (skips done ones).
+# Submit from the handoff root:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3 06al_benchmark/evaluate_runs.pbs
+#PBS -N al_eval
+#PBS -l select=1:ncpus=8:mem=16gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8
+python 06al_benchmark/evaluate_runs.py 2>&1 | grep -v -E "cuequivariance|TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD|_Jd, _W3j"
+python 06al_benchmark/evaluate_runs.py --combine

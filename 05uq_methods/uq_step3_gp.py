@@ -47,17 +47,31 @@ def rbf(A, B, ell):
     return torch.exp(-0.5 * torch.cdist(A, B) ** 2 / ell ** 2)
 
 
+JITTER_USED = []
+
+
+def safe_chol(K):
+    """Cholesky with relative jitter increased x10 until it succeeds (1e-8 .. 1e-2 of mean diag)."""
+    scale = float(torch.diagonal(K).mean())
+    for j in [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2]:
+        L, info = torch.linalg.cholesky_ex(K + j * scale * torch.eye(len(K)))
+        if int(info) == 0:
+            JITTER_USED.append(j)
+            return L
+    raise RuntimeError("Cholesky failed even with 1e-2 relative jitter")
+
+
 def gp_std(Xtr, Xq, Xm, ell, noise, block=8192):
     """DTC sparse-GP predictive std (signal variance 1) at Xq, training inputs Xtr, inducing Xm."""
     Xm, Xtr = torch.tensor(Xm), torch.tensor(Xtr)
     M = len(Xm)
-    Kmm = rbf(Xm, Xm, ell) + 1e-8 * torch.eye(M)
+    Kmm = rbf(Xm, Xm, ell)
     S = Kmm.clone()
     for s in range(0, len(Xtr), block):
         Kmn = rbf(Xm, Xtr[s:s + block], ell)
         S += Kmn @ Kmn.T / noise
-    Lm = torch.linalg.cholesky(Kmm)
-    Ls = torch.linalg.cholesky(S + 1e-8 * torch.eye(M))
+    Lm = safe_chol(Kmm)
+    Ls = safe_chol(S)
     out = []
     for s in range(0, len(Xq), block):
         Kmq = rbf(Xm, torch.tensor(Xq[s:s + block]), ell)
@@ -114,6 +128,8 @@ def main():
         for c in cs:
             for s in noises:
                 std[(c, s)][el] = gp_std(ref, X[el], Xm, c * med, s)
+                sens.append(dict(method="gp_jitter", element=ELEMENT[z], c=c, noise=s,
+                                 jitter_Kmm=JITTER_USED[-2], jitter_S=JITTER_USED[-1]))
         ells[z] = med
         log(f"{ELEMENT[z]}: GP std done for {len(cs) * len(noises)} settings (M={M}, median dist {med:.3g})")
 

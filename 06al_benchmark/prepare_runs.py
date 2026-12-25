@@ -10,6 +10,8 @@ Reads 05uq_methods/results/step7/selections.json. For each strategy writes runs/
                  only for checkpoint choice), test_file = test.xyz.
                The H_transfer/plateau held-out frames are therefore never seen in training or in
                checkpoint choice; they are used only in evaluate_runs.py.
+Strategies whose selection is identical to an earlier one are not trained (listed in
+skipped_duplicates.json): same frames + same seed would only repeat that run.
 Extra run: top_committee_seed1 = top_committee with seed 1, to measure training-seed noise.
 Refuses to touch an existing run directory. Train with 02MACE_training/train_dir.pbs.
 """
@@ -28,8 +30,17 @@ POOL_FILE = {"H_transfer_pool": "data/H_transfer/pool_residual.xyz",
 
 def main():
     sel = json.loads((ROOT / "05uq_methods/results/step7/selections.json").read_text())
-    runs = dict(sel)
+    runs, seen, skipped = {}, {}, {}
+    for name, picks in sel.items():  # skip strategies that picked exactly the same frames
+        key = frozenset(map(tuple, picks))
+        if key in seen:
+            skipped[name] = seen[key]
+            continue
+        seen[key] = name
+        runs[name] = picks
     runs["top_committee_seed1"] = sel["top_committee"]
+    (HERE / "skipped_duplicates.json").write_text(json.dumps(skipped, indent=1) + "\n")
+    print("skipped (identical selection):", skipped)
     for name in runs:
         if (HERE / "runs" / name).exists():
             raise SystemExit(f"runs/{name} exists; nothing changed.")
