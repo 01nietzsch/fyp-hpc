@@ -1,0 +1,4 @@
+model,group,frames,energy_MAE_meV_atom,force_MAE_meV_A,Fmax_mean_meV_A
+ref_H_transfer_stage,Htr_heldout,7,0.5162141655809896,27.851956424146547,271.98573198131015
+ref_H_transfer_stage,plateau_heldout,6,3.642426371306456,85.38875779498686,973.069976762018
+ref_H_transfer_stage,test,333,1.0052007867140003,31.177711068469048,227.84073517347954

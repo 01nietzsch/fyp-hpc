@@ -32,3 +32,8 @@
 - **Step 6** `uq_step6_calibration.py` written; run once all scores exist.
 - **Step 7** `uq_step7_select.py` run on login node: 16 strategies, B = 20 from 87 candidates. Most score methods pick ≥ 19 H_transfer frames; overlaps 17–19/20 among committee/knn/gmm/mahal/gp. `eig_frame` = `top_llpr_frame` exactly (not trained).
 - **Family 5** not trained (needs Jing): `FAMILY5_PLAN.md`.
+
+## 2026-12-25 (cont.) – Step 1b analysed
+- Job **316962** done (exit 0, 2 h 28 min). `llpr_force`: ρ all 0.50, test 0.39, H_transfer 0.71, plateau 0.55. Energy LLPR was 0.09 overall.
+- New `uq_step1b_compare.py` → `results/step1b/bootstrap.csv`: worse than committee on H_transfer (interval excludes 0); plateau gain over committee not significant.
+- Write-up: `findings/2026-12-25_uq-step1b-force-llpr.md`. Not in the running benchmark. Bootstrap and benchmark trainings still running.

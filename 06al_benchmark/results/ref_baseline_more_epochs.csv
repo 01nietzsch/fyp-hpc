@@ -1,0 +1,4 @@
+model,group,frames,energy_MAE_meV_atom,force_MAE_meV_A,Fmax_mean_meV_A
+ref_baseline_more_epochs,Htr_heldout,7,2.389864131122307,41.35886607504876,3011.950072970953
+ref_baseline_more_epochs,plateau_heldout,6,4.897090083245558,85.71742766864956,959.2648701176003
+ref_baseline_more_epochs,test,333,0.686227855497842,30.49953515988406,230.6713207046356

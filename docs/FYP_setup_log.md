@@ -505,3 +505,10 @@ cd ~/Au_water_AL_HPC
 - No new conda packages: GMM and GP written in numpy/torch (scikit-learn is not in `au_water_mace`).
 - Step 1 result (job 316924): committee best overall (all-frame ρ 0.54) and on H_transfer (0.91); Mahalanobis best on plateau (0.63 vs 0.37), not significant once correlated frames are block-resampled; energy LLPR fails. See `findings/2026-12-25_uq-step1-distance-llpr.md`.
 - Jobs: step 1b force-LLPR 316962; GP 316960 (done); bootstrap 316930–316933; benchmark fine-tunes **317019–317034** (16 runs, `06al_benchmark/runs/`, submitted with `-m a`, emails only on abort); reference evaluation 317036.
+
+## 2026-12-25 (cont.) – H_transfer MD: 3 of 5 crashed by a new failure, folded water
+- Jobs 316847/316849/316851 (starts 00/02/04) ended with `Lost atoms` at about 8.2/6.7/3.4 ps. Starts 01 and 03 (316848, 316850) still running, intact at 9.25 and 10.0 ps when analysed.
+- No dissociation before the failure in any H_transfer start (baseline: 0.2–5.7 ps in all five). Instead H–O–H closes (H–H < 1.0 Å at 7.57/6.17/3.14 ps; DFT minimum 1.288 Å), then everything breaks within about 0.1 ps.
+- Angle scan (residual + LR): folded water is 0.7–0.9 eV too stable in 2 of 3 cases for H_transfer, 0.4–0.6 eV for `baseline_more_epochs`, so extra training is the suspected cause, not the H-transfer data. No DFT check yet.
+- New scripts in `03lammps_MD/`: `md_events.py`, `md_closeup.py`, `dft_hh_check.py`, `angle_scan.py`. Write-up: `findings/2026-12-25_H_transfer-MD-folded-water.md`.
+- UQ step 1b (316962) and reference evaluation (317036) finished; see `05uq_methods/LOG.md`.
