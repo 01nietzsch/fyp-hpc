@@ -34,6 +34,7 @@ checkpoints/
 
 # --- MD inputs, trajectories and raw training output ---
 /03lammps_MD/runs/
+/06al_benchmark/runs/
 *.lmp
 *.inc
 *.dump

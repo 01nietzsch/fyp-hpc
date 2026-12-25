@@ -1,0 +1,18 @@
+#!/bin/bash
+# Run one UQ analysis script from 05uq_methods/ on a compute node.
+# Submit from the handoff root, e.g.:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3,SCRIPT=uq_step1.py -N uq_step1 05uq_methods/uq_run.pbs
+# Optional: ARGS="--flag value" (passed to the script).
+#PBS -N uq_run
+#PBS -l select=1:ncpus=8:mem=32gb
+#PBS -l walltime=03:00:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+: "${SCRIPT:?Pass SCRIPT with qsub -v}"
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8
+cd 05uq_methods
+/usr/bin/time -v python "$SCRIPT" ${ARGS:-} 2>&1 | grep -v -E "cuequivariance|TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD|_Jd, _W3j"

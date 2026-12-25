@@ -1,0 +1,26 @@
+#!/bin/bash
+# Train one MACE model from a prepared directory holding config.yaml (name: <NAME>).
+# Same resources and environment as committee/train_member.pbs. Refuses to overwrite.
+# Submit from the handoff root:
+#   qsub -m abe -v CONDA_BASE=$HOME/miniforge3,DIR=02MACE_training/bootstrap/baseline_b1 \
+#        -N boot_b1 02MACE_training/train_dir.pbs
+# To change the time limit, pass -l walltime=HH:MM:SS to qsub.
+#PBS -N train_dir
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -euo pipefail
+: "${DIR:?Pass DIR with qsub -v}"
+: "${CONDA_BASE:?Pass CONDA_BASE with qsub -v}"
+cd "$PBS_O_WORKDIR/$DIR"
+test -f config.yaml
+NAME=$(awk '/^name:/{print $2}' config.yaml)
+if [[ -e train.log || -d models || -d checkpoints ]]; then
+  echo "Existing run in $DIR; nothing overwritten." >&2; exit 1
+fi
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate au_water_mace
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+python -m mace.cli.run_train --config config.yaml --device cpu 2>&1 | tee train.log
+test -s "models/$NAME.model"
+grep -q -E "Done|Training complete" train.log && echo "TRAINING OK: $DIR"
