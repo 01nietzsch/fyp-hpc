@@ -512,3 +512,8 @@ cd ~/Au_water_AL_HPC
 - Angle scan (residual + LR): folded water is 0.7–0.9 eV too stable in 2 of 3 cases for H_transfer, 0.4–0.6 eV for `baseline_more_epochs`, so extra training is the suspected cause, not the H-transfer data. No DFT check yet.
 - New scripts in `03lammps_MD/`: `md_events.py`, `md_closeup.py`, `dft_hh_check.py`, `angle_scan.py`. Write-up: `findings/2026-12-25_H_transfer-MD-folded-water.md`.
 - UQ step 1b (316962) and reference evaluation (317036) finished; see `05uq_methods/LOG.md`.
+
+## 2026-12-25 (cont.) – Extra-epochs control MD prepared, parity submitted
+- `prepare_md.py baseline_more_epochs` → `runs/baseline_more_epochs` (5 starts, 200,000 steps). Structures, frozen atoms, control files and response model byte-identical to H_transfer; only the MACE model differs (sha256 124cd914…).
+- Purpose: test whether longer training alone causes the folded-water crash.
+- Parity job **318772** submitted (a first `qsub` timed out on a slow PBS server and never reached the queue). Result pending; MD not submitted.
